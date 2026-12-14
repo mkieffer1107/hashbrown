@@ -398,12 +398,11 @@ function begin(script) {
 }
 
 get("configure").onclick = () => {
-  const percent = Number(document.querySelector("[name=heat]:checked").value) * 2;
-  get("terms").textContent = "Mine Bitcoin for up to " + durationLabel(selectedSeconds()) +
-    (threads() === 1 ? " at about " + percent + "% of one CPU core" :
-      " on " + threads() + " CPU threads at about " + percent + "% load each") +
-    (get("gpu").checked ? ", plus GPU work" : "") + ". " +
-    (get("awake").checked ? "We’ll ask the screen to stay awake. " : "") + "The chance of a payout is vanishingly small.";
+  const details = ["Up to " + durationLabel(selectedSeconds())];
+  if (threads() > 1) details.push(threads() + " CPU threads");
+  if (get("gpu").checked) details.push("GPU on");
+  if (get("awake").checked) details.push("Keep screen awake");
+  get("terms").textContent = details.join(" · ") + ". Expect to earn nothing.";
   get("error").hidden = true;
   get("confirm").showModal();
 };
@@ -437,7 +436,7 @@ function syncRecipient() {
   const genesis = addressInput.value.trim() === genesisAddress;
   shortcut.textContent = genesis ? "Use my own address" : shortcutLabel;
   get("recipient").textContent = genesis
-    ? "Any reward goes to Satoshi’s genesis address. You won’t receive a payout."
+    ? "Payout to Satoshi’s address."
     : recipientHint;
   get("start").textContent = genesis ? "Mine for Satoshi" : "Start mining";
   get("error").hidden = true;
@@ -472,10 +471,7 @@ get("action").onclick = () => {
   get("setup").inert = false;
   get("configure").focus({ preventScroll: true });
 };
-get("help").onclick = () => {
-  active?.stop("Stopped when you opened the guide.");
-  get("info").showModal();
-};
+get("help").onclick = () => get("info").showModal();
 for (const close of document.querySelectorAll(".close")) {
   close.onclick = () => close.closest("dialog").close();
 }

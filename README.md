@@ -10,7 +10,7 @@
 
 **Start warming** opens a confirmation screen. Enter your own public Bitcoin receiving address and choose **Start mining** to try for a real block. Never enter a private key or recovery phrase.
 
-**No wallet?** Choose **Use Satoshi’s address** to fill in the [genesis address](https://mempool.space/address/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa). If you choose **Mine for Satoshi**, any reward goes there. You receive no payout.
+Choose **No wallet? Use Satoshi’s** to fill in the [genesis address](https://mempool.space/address/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa). If you choose **Mine for Satoshi**, any reward goes there. You receive no payout.
 
 At one million hashes per second and difficulty 135 trillion, a minute gives you about a 1 in 10 quadrillion chance of finding a block. Expect zero earnings.
 
@@ -50,6 +50,8 @@ Visit [localhost:8080](http://localhost:8080). To host elsewhere, serve the cont
 ## Verify or rebuild
 
 The mascot walks automatically while the page is visible. Reduced motion keeps the first pose still. The animation starts no hashing work. To check the mobile layout, run the five-second demo through the receipt and return to the menu. The card and footer should stay in place. In Settings, slide between four and five CPU threads and check that the warning leaves the controls below it in place. This does not start any workers.
+
+During the demo, open **How it works** or **Settings**. The countdown and hash count should keep advancing, and the demo should finish even if the dialog stays open. On a short screen, scroll each dialog to the bottom and check that the top-right × stays visible and closes it.
 
 After editing `docs/session.js`, update its versioned import in `docs/app.js` first. When editing `docs/style.css` or `docs/app.js`, run `make test` and copy the updated asset URL from any cache key failure into `docs/index.html`. This lets returning browsers load the matching styles and script on the next page update.
 

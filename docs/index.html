@@ -26,8 +26,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/icon.png">
   <link rel="preload" href="assets/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=c28c87016e">
-  <script type="module" src="app.js?v=8c98acb715"></script>
+  <link rel="stylesheet" href="style.css?v=0f615cbbdc">
+  <script type="module" src="app.js?v=35dd3d13ad"></script>
 </head>
 <body>
   <main>
@@ -104,8 +104,10 @@
   </footer>
 
   <dialog id="options" aria-labelledby="options-title">
-    <button type="button" class="close" aria-label="Close">×</button>
-    <h2 id="options-title">Settings</h2>
+    <div class="dialog-heading">
+      <h2 id="options-title">Settings</h2>
+      <button type="button" class="close" aria-label="Close">×</button>
+    </div>
     <div id="work-settings">
       <p>The demo always uses one CPU thread.</p>
       <div class="threads rule">
@@ -138,37 +140,38 @@
     <button type="button" class="primary" id="done">Done</button>
   </dialog>
   <dialog id="confirm" aria-labelledby="confirm-title">
-    <button type="button" class="close" aria-label="Close">×</button>
-    <h2 id="confirm-title">Solo mining</h2>
+    <div class="dialog-heading">
+      <h2 id="confirm-title">Mine Bitcoin</h2>
+      <button type="button" class="close" aria-label="Close">×</button>
+    </div>
     <p id="terms"></p>
-    <p>This drains battery and can heat up your device. Stop if it feels hot. Leaving the page ends the run.</p>
     <form id="payout">
-      <label for="address">Bitcoin receiving address</label>
+      <label for="address">Bitcoin address</label>
       <input id="address" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false"
-        maxlength="90" placeholder="bc1…, 1… or 3…" aria-describedby="privacy recipient error">
-      <p id="privacy">Use a public mainnet address. Never enter a private key or recovery phrase.</p>
+        maxlength="90" placeholder="Paste your address" aria-describedby="privacy recipient error">
+      <p id="privacy">Never enter a private key or recovery phrase.</p>
       <div class="recipient-choice">
-        <button type="button" id="genesis" data-address="1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa" aria-describedby="recipient">No wallet? Use Satoshi’s address</button>
-        <p id="recipient" role="status">This option sends any reward to the genesis address. You won’t receive a payout.</p>
+        <button type="button" id="genesis" data-address="1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa" aria-describedby="recipient">No wallet? Use Satoshi’s</button>
+        <p id="recipient" role="status">You won’t get a payout.</p>
       </div>
+      <p class="caution">Mining drains your battery. Stop if your device feels hot.</p>
       <p id="error" role="alert" hidden></p>
       <button class="primary" id="start" type="submit">Start mining</button>
     </form>
   </dialog>
 
   <dialog id="info" aria-labelledby="about-title">
-    <button type="button" class="close" aria-label="Close">×</button>
-    <h2 id="about-title">Proof of Warmth</h2>
-    <p>Your phone is the griddle. Each guess at a Bitcoin block does a little work and gives off a little heat.</p>
-    <h3>Can I actually win?</h3>
-    <p>Yes, but expect zero. At 1 million hashes per second and a difficulty of 135 trillion, a minute gives you about a 1 in 10 quadrillion chance. If the network accepts and keeps a winning block, the full subsidy goes to the address you selected.</p>
-    <p>No wallet? You can use <a href="https://mempool.space/address/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa" target="_blank" rel="noopener noreferrer">Satoshi’s genesis address</a>. You won’t receive a payout with that option.</p>
-    <h3>Where does the work happen?</h3>
-    <p>Light, Golden and Crispy use about 10%, 24% and 48% of a CPU core per thread. Settings lets you add threads, use a compatible GPU or keep the screen awake during mining. Heat can shorten battery life. Keep the device uncovered and stop if it feels hot.</p>
-    <h3>What gets sent?</h3>
-    <p>The browser asks <a href="https://bitcoin.publicnode.com/" target="_blank" rel="noopener noreferrer">PublicNode</a> for the latest Bitcoin block and builds a new one locally. The address stays on your device unless a winning block is sent for broadcast.</p>
-    <h3>Just curious?</h3>
-    <p>The demo replays the final 10,000 guesses up to Bitcoin’s first winning nonce. It stays offline and has no payout.</p>
+    <div class="dialog-heading">
+      <h2 id="about-title">How it works</h2>
+      <button type="button" class="close" aria-label="Close">×</button>
+    </div>
+    <p>Mine coin, phone hot.</p>
+    <h3>How do I start?</h3>
+    <p>Pick a heat level and a timer. Tap <strong>Start warming</strong> or try the 5-second demo.</p>
+    <h3>Will I earn Bitcoin?</h3>
+    <p>Almost certainly not. The demo never pays.</p>
+    <h3>Too hot?</h3>
+    <p>Tap <strong>Stop mining</strong> or leave the page.</p>
   </dialog>
 </body>
 </html>
