@@ -238,14 +238,6 @@ legend { float: left; margin-bottom: 10px; }
   box-shadow: 0 3px var(--ink);
   transform: translateY(-2px);
 }
-.steam {
-  display: inline-block;
-  width: 8px;
-  height: 22px;
-  background: currentColor;
-  mask: url("assets/steam.svg") 0 center / 8px 22px repeat-x;
-}
-.steam.three { width: 24px; }
 .levels img {
   width: 39px;
   height: 32px;
