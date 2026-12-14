@@ -1,6 +1,6 @@
 import { payoutScript } from "./address.js";
 import { rpc } from "./bitcoin.js";
-import { Session } from "./session.js";
+import { Session } from "./session.js?v=6b281c1d59";
 
 const get = id => document.getElementById(id);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -142,7 +142,7 @@ let blockUrl;
 
 // 96 frames at 30 fps. Reuse the 24-frame stride except for three blink
 // frames and 29 frames of the coin toss. The sheet has 7 columns and 8 rows.
-const mascot = get("mascot");
+const firstPose = get("first-pose");
 const poses = get("poses");
 const walkFrames = Array.from({ length: 97 }, (_, i) => {
   let cell = i % 24;
@@ -153,46 +153,31 @@ const walkFrames = Array.from({ length: 97 }, (_, i) => {
   return { transform: `translate(${x}%, ${y}%)`, easing: "steps(1, end)" };
 });
 let walk;
-let walkRequest = 0;
 
-function stopWalk() {
-  walkRequest++;
-  walk?.cancel();
-  walk = null;
-  poses.parentElement.hidden = true;
-}
-
-async function startWalk(loop) {
-  if (document.hidden || reducedMotion.matches || !poses.animate) return;
-  const request = ++walkRequest;
-  if (!poses.src) poses.src = "assets/walk.webp";
-  try {
-    await poses.decode();
-  } catch {
-    return; // Keep the original illustration if the animation cannot load.
+// Use frame zero at the same scale while the full sprite loads. The walk
+// belongs to the page, independent of any demo or mining session.
+function syncWalk() {
+  if (document.hidden || reducedMotion.matches || !poses.animate) {
+    walk?.pause();
+    if (reducedMotion.matches) {
+      poses.hidden = true;
+      firstPose.hidden = false;
+      if (walk) walk.currentTime = 0;
+    }
+    return;
   }
-  if (request !== walkRequest || document.hidden || reducedMotion.matches) return;
-  walk?.cancel();
-  poses.parentElement.hidden = false;
-  walk = poses.animate(walkFrames, { duration: 3200, iterations: loop ? Infinity : 1 });
-  walk.onfinish = () => {
-    if (request === walkRequest) stopWalk();
-  };
+  if (!poses.src) poses.src = "assets/walk.webp";
+  if (!poses.naturalWidth) return;
+  firstPose.hidden = true;
+  poses.hidden = false;
+  if (!walk) walk = poses.animate(walkFrames, { duration: 3200, iterations: Infinity });
+  else if (walk.playState === "paused") walk.play();
 }
 
-function previewWalk() {
-  if (!active && !walk) startWalk(false);
-}
-mascot.addEventListener("pointerenter", event => {
-  if (event.pointerType === "mouse") previewWalk();
-});
-mascot.addEventListener("click", previewWalk);
-mascot.disabled = reducedMotion.matches;
-reducedMotion.addEventListener("change", () => {
-  mascot.disabled = reducedMotion.matches || Boolean(active);
-  if (reducedMotion.matches) stopWalk();
-  else if (active) startWalk(true);
-});
+poses.addEventListener("load", syncWalk);
+reducedMotion.addEventListener("change", syncWalk);
+window.addEventListener("pageshow", syncWalk);
+syncWalk();
 
 function displayTime(ms) {
   const total = Math.ceil(Math.max(ms, 0) / 1000);
@@ -247,8 +232,6 @@ async function submit(solution) {
 
 function finish(run, message, solution) {
   active = null;
-  stopWalk();
-  mascot.disabled = reducedMotion.matches;
   get("settings").disabled = false;
   draw(run);
   get("headline").textContent = solution ? "Order up!" : "Griddle off";
@@ -274,8 +257,6 @@ function begin(script) {
   get("note").textContent = script ? "Stop if your device feels hot." : "10,000 hashes · No payout";
   get("action").textContent = script ? "Stop mining" : "Stop demo";
   get("action").focus({ preventScroll: true });
-  mascot.disabled = true;
-  startWalk(true);
   active = new Session({
     script,
     seconds: selectedSeconds(),
@@ -339,11 +320,12 @@ for (const close of document.querySelectorAll(".close")) {
 }
 
 function stopHidden() {
-  stopWalk();
+  walk?.pause();
   active?.stop("Stopped when you left the page.");
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopHidden();
+  else syncWalk();
 });
 document.addEventListener("freeze", stopHidden);
 window.addEventListener("pagehide", stopHidden);

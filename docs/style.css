@@ -118,40 +118,30 @@ h1 {
   display: block;
   margin: 5cqw auto 0;
   width: min(67%, 41vh);
-  border-radius: 12px;
+  aspect-ratio: 1;
+  box-sizing: content-box;
+  padding-bottom: 3.9cqw;
+  pointer-events: none;
 }
-.mascot:disabled { opacity: 1; }
-.mascot > img { display: block; width: 100%; height: auto; }
-.mascot::after {
-  content: "";
-  display: block;
-  width: 70%;
-  height: 3cqw;
-  margin: .9cqw auto 0;
-  border-radius: 100%;
-  background: #e8bc75;
-}
+/* Compensate for transparent space around the stride without changing
+   the mascot's layout box or moving the controls. */
 .walk {
   position: absolute;
-  display: block;
-  bottom: 0;
-  left: 0;
-  width: 100%;
+  bottom: -1.7%;
+  left: -5%;
+  width: 110%;
   aspect-ratio: 1;
   overflow: hidden;
   contain: strict;
-  pointer-events: none;
 }
 .walk img {
   position: absolute;
   top: 0;
   left: 0;
-  display: block;
-  width: 700%;
+  width: 100%;
   height: auto;
 }
-.mascot:has(.walk:not([hidden])) > img,
-.mascot:has(.walk:not([hidden]))::after { visibility: hidden; }
+#poses { width: 700%; }
 
 .ticket, dialog {
   border: 2.5px solid var(--ink);
@@ -500,7 +490,7 @@ dd { font-weight: 800; }
   }
   header, .ticket { width: 100%; }
   .mascot { margin-top: 9px; width: clamp(114px, 100svh - 667px, 232px); }
-  .mascot::after { height: 8px; }
+  .mascot { padding-bottom: calc(8px + .9cqw); }
   .motto { font-size: max(3.2cqw, 11px); width: 85%; }
   .ticket { padding: 22px 20px 8px; border-radius: 21px; box-shadow: 4px 5px var(--ink); }
   #session { padding-bottom: 11px; }

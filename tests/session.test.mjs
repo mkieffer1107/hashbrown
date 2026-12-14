@@ -4,6 +4,14 @@ import { Session, partition } from "../docs/session.js";
 
 const defaults = { seconds: 60, budget: 12, update() {}, finish() {} };
 
+test("auto-stop supports up to 20 minutes without extending the demo", () => {
+  for (const seconds of [30, 60, 330, 1170, 1200, 1230]) {
+    const run = new Session({ ...defaults, script: "mock", seconds });
+    assert.equal(run.duration, Math.min(seconds, 1200) * 1000);
+  }
+  assert.equal(new Session({ ...defaults, seconds: 1200 }).duration, 5000);
+});
+
 test("a replay ignores solo mining settings", () => {
   const replay = new Session({ ...defaults, threads: 2, gpu: true, awake: true });
   assert.equal(replay.threads, 1);

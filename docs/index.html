@@ -9,18 +9,20 @@
   <title>Hash Brown · Proof of Warmth</title>
   <link rel="icon" href="assets/icon.png">
   <link rel="preload" href="assets/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=93bcfd936a">
-  <script type="module" src="app.js?v=8402552e2f"></script>
+  <link rel="stylesheet" href="style.css?v=c1cb724945">
+  <script type="module" src="app.js?v=b5f28be493"></script>
 </head>
 <body>
   <main>
     <header>
       <h1>Hash Brown</h1>
       <p class="motto"><span>Proof of Warmth</span></p>
-      <button class="mascot" id="mascot" type="button" aria-label="Preview Hash Brown’s walk">
-        <img src="assets/hash-brown.webp" width="800" height="800" alt="A smiling hash brown in red sneakers serving up a Bitcoin">
-        <span class="walk" hidden><img alt="" id="poses"></span>
-      </button>
+      <div class="mascot" id="mascot" role="img" aria-label="A smiling hash brown in red sneakers carrying a Bitcoin">
+        <div class="walk">
+          <img id="first-pose" src="assets/stride-start.webp" width="480" height="480" alt="">
+          <img id="poses" hidden alt="">
+        </div>
+      </div>
     </header>
 
     <section class="ticket" aria-label="Hash Brown hand warmer">
@@ -42,7 +44,7 @@
         </fieldset>
         <div class="timer">
           <label for="duration">Auto-stop</label>
-          <input type="range" id="duration" min="30" max="300" step="30" value="60">
+          <input type="range" id="duration" min="30" max="1200" step="30" value="60">
           <output for="duration" id="duration-value" aria-hidden="true">01:00</output>
         </div>
         <button type="button" id="configure" class="primary" disabled>

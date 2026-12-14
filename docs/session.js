@@ -19,7 +19,7 @@ export class Session {
   constructor({ script, seconds, budget, threads = 1, gpu = false, awake = false, update, finish }) {
     this.script = script;
     this.demo = !script;
-    this.duration = this.demo ? 5000 : Math.min(seconds, 300) * 1000;
+    this.duration = this.demo ? 5000 : Math.min(seconds, 20 * 60) * 1000;
     this.budget = Math.min(budget, 24);
     this.threads = this.demo ? 1 : Math.max(1, Math.min(threadLimit, Math.trunc(threads) || 1));
     this.gpu = !this.demo && gpu;
