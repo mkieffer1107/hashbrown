@@ -41,6 +41,10 @@ Visit [localhost:8080](http://localhost:8080). To host elsewhere, serve the cont
 
 ## Verify or rebuild
 
+Tap the mascot to preview the walk without starting a session. To check the mobile layout, run the five-second demo through the receipt and return to the menu. The card and footer should stay in place. In Settings, slide between four and five CPU threads and check that the warning leaves the controls below it in place. This does not start any workers.
+
+When editing `docs/style.css` or `docs/app.js`, run `make test` and copy the updated asset URL from any cache key failure into `docs/index.html`. This lets returning browsers load the matching styles and script on the next page update.
+
 `make test` uses Node.js 22.7+ and the bundled WebAssembly. Tests are offline and bounded. They cover the genesis hash, high nonces, address checksums, difficulty adjustments, coinbase construction, block serialization and worker scheduling.
 
 `make -B` rebuilds `docs/engine.wasm` from `src/sha256.c`. Use Clang with the wasm32 target and wasm-ld. Set `CC` on the make command line if needed.
