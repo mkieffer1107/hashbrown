@@ -12,7 +12,11 @@
 
 ## Heat and controls
 
-One foreground worker hashes in short bursts. Light, Golden and Crispy allocate roughly 5, 12 or 24 milliseconds of each 50 ms interval on one CPU core. Actual warmth and throughput depend on the device. Sessions default to one minute and end after at most five minutes. Stop, hiding the tab, navigating away or losing connectivity ends the run. A Web Lock allows one session per browser storage partition.
+The default is one CPU thread. Open **Settings** to select 1–8 threads, add a WebGPU batch or request that the screen stay awake. Both switches start off. The browser may deny or release the screen lock. The demo always stays on one CPU thread with both options off.
+
+Light, Golden and Crispy allocate roughly 5, 12 or 24 milliseconds per CPU thread per 50 ms interval. Optional GPU batches try up to 1,024, 4,096 or 8,192 additional nonces per interval. Workers have separate nonce ranges. The page waits for all workers before requesting more work. Each GPU session checks a historical test vector first and stops on failure.
+
+Actual warmth and throughput depend on the device. More threads may slow down your device. Sessions default to one minute and end after at most five minutes. Stop, hiding the tab, navigating away or losing connectivity ends the run. A Web Lock allows one session per browser storage partition.
 
 Heat drains the battery and can shorten its life. The site cannot measure phone temperature. Keep the device uncovered and stop if it feels hot.
 
@@ -37,7 +41,7 @@ Visit [localhost:8080](http://localhost:8080). To host elsewhere, serve the cont
 
 ## Verify or rebuild
 
-`make test` uses Node.js 22.7+ and the bundled WebAssembly. Tests are offline and bounded. They cover the genesis hash, high nonces, address checksums, difficulty adjustments, coinbase construction and block serialization.
+`make test` uses Node.js 22.7+ and the bundled WebAssembly. Tests are offline and bounded. They cover the genesis hash, high nonces, address checksums, difficulty adjustments, coinbase construction, block serialization and worker scheduling.
 
 `make -B` rebuilds `docs/engine.wasm` from `src/sha256.c`. Use Clang with the wasm32 target and wasm-ld. Set `CC` on the make command line if needed.
 

@@ -3,14 +3,29 @@ import { fetchTip, genesis, makeJob, verify } from "./bitcoin.js";
 const demoCount = 10000;
 const sliceMs = 50;
 
-// All work is requested by the visible page. At most one message can be in
-// flight. A suspended page cannot leave a worker running independently.
+const threadLimit = 8;
+// Split the nonce space once per header. Workers can process unequal batch
+// sizes without ever assigning the same nonce to two different devices.
+export function partition(index, total) {
+  return {
+    start: Math.floor(index * 2 ** 32 / total),
+    end: Math.floor((index + 1) * 2 ** 32 / total),
+  };
+}
+
+// Only the visible page can request a slice. Each worker waits for the next
+// request, and the page waits for every result before issuing another batch.
 export class Session {
-  constructor({ script, seconds, budget, update, finish }) {
+  constructor({ script, seconds, budget, threads = 1, gpu = false, awake = false, update, finish }) {
     this.script = script;
     this.demo = !script;
     this.duration = this.demo ? 5000 : Math.min(seconds, 300) * 1000;
     this.budget = Math.min(budget, 24);
+    this.threads = this.demo ? 1 : Math.max(1, Math.min(threadLimit, Math.trunc(threads) || 1));
+    this.gpu = !this.demo && gpu;
+    this.awake = !this.demo && awake;
+    this.screen = "Requesting screen wake";
+    this.lanes = [];
     this.update = update;
     this.finish = finish;
     this.controller = new AbortController();
@@ -28,9 +43,18 @@ export class Session {
         if (document.hidden) return this.stop("The page was hidden.");
 
         this.watchdog = setTimeout(() => this.stop("Start timed out. Try again."), 15000);
-        this.worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
-        this.worker.onerror = () => this.stop("The hash engine could not run. Reload and try again.");
-        this.worker.onmessage = event => this.receive(event.data);
+        if (this.awake) this.keepAwake();
+        const total = this.threads + Number(this.gpu);
+        this.pending = total;
+        for (let index = 0; index < total; index++) {
+          const gpu = index === this.threads;
+          const worker = new Worker(new URL(gpu ? "./gpu-worker.js" : "./worker.js", import.meta.url), { type: "module" });
+          const lane = { worker, gpu };
+          this.lanes.push(lane);
+          worker.onerror = () => this.stop(gpu ? "GPU unavailable. Turn it off in Settings and try again." :
+            "The hash engine could not run. Reload and try again.");
+          worker.onmessage = event => this.receive(event.data, lane);
+        }
         await new Promise(resolve => signal.addEventListener("abort", resolve, { once: true }));
       });
     } catch {
@@ -38,24 +62,47 @@ export class Session {
     }
   }
 
+  async keepAwake() {
+    const signal = this.controller.signal;
+    const lost = () => {
+      if (signal.aborted) return;
+      this.screen = "Screen may sleep";
+      this.update(this);
+    };
+    try {
+      const lock = await navigator.wakeLock.request("screen");
+      if (signal.aborted) return await lock.release();
+      if (lock.released) return lost();
+      this.wakeLock = lock;
+      lock.addEventListener("release", lost, { once: true });
+      this.screen = "Screen awake";
+      this.update(this);
+    } catch {
+      lost();
+    }
+  }
+
   async newJob() {
     if (this.demo) {
       this.job = genesis;
-      this.startNonce = genesis.nonce - demoCount + 1;
+      this.lanes[0].start = genesis.nonce - demoCount + 1;
       return;
     }
     const signal = this.controller.signal;
     const tip = await fetchTip(signal);
     this.job = await makeJob(tip, this.script);
-    this.startNonce = 0;
+    this.lanes.forEach((lane, i) => Object.assign(lane, partition(i, this.lanes.length)));
     this.refreshAt = Date.now() + 15000;
     this.chancePerHash = Number(BigInt("0x" + this.job.target) + 1n) / 2 ** 256;
   }
 
-  async receive(result) {
+  async receive(result, lane) {
     if (this.controller.signal.aborted) return;
     try {
+      if (result.failed) return this.stop("GPU unavailable. Turn it off in Settings and try again.");
+      this.pending--;
       if (result.ready) {
+        if (this.pending) return;
         await this.newJob();
         if (this.controller.signal.aborted) return;
         clearTimeout(this.watchdog);
@@ -70,12 +117,14 @@ export class Session {
       }
 
       this.count += result.count;
-      this.startNonce += result.count;
+      lane.start += result.count;
       this.elapsed = performance.now() - this.started;
       if (!this.demo) this.chance += result.count * this.chancePerHash;
-      if (result.hash && result.hash <= this.job.target) {
-        const solution = await verify(this.job, result.nonce);
-        if (solution.hash !== result.hash || (this.demo && solution.hash !== genesis.hash)) {
+      if (result.hash && result.hash <= this.job.target) this.candidate = result;
+      if (this.pending) return;
+      if (this.candidate) {
+        const solution = await verify(this.job, this.candidate.nonce);
+        if (solution.hash !== this.candidate.hash || (this.demo && solution.hash !== genesis.hash)) {
           throw new Error("Hash verification failed.");
         }
         this.stop(this.demo ? "Bitcoin’s first block, freshly replayed." : "Block candidate found!", solution);
@@ -83,7 +132,7 @@ export class Session {
       }
 
       if (this.demo && this.count >= demoCount) throw new Error("The replay failed verification.");
-      if (!this.demo && (Date.now() >= this.refreshAt || this.startNonce >= 2 ** 32)) {
+      if (!this.demo && (Date.now() >= this.refreshAt || this.lanes.some(l => l.start >= l.end))) {
         // No hashing while waiting for refreshed work.
         await this.newJob();
         if (this.controller.signal.aborted) return;
@@ -110,13 +159,17 @@ export class Session {
     // Pace the replay using elapsed time. It can never try more than 10,000 hashes.
     this.due = performance.now() + sliceMs;
     const progress = Math.min(1, (this.due - this.started) / this.duration);
-    this.worker.postMessage({
-      header: this.job.header,
-      start: this.startNonce,
-      budget: this.demo ? 5 : this.budget,
-      limit: this.demo ? Math.ceil(progress * demoCount) - this.count : 65536,
-      deadline: this.deadline + (this.demo ? 2000 : 0),
-    });
+    this.pending = this.lanes.length;
+    for (const lane of this.lanes) {
+      const cap = lane.gpu ? (this.budget <= 5 ? 1024 : this.budget <= 12 ? 4096 : 8192) : 65536;
+      lane.worker.postMessage({
+        header: this.job.header,
+        start: lane.start,
+        budget: this.demo ? 5 : this.budget,
+        limit: this.demo ? Math.ceil(progress * demoCount) - this.count : Math.min(cap, lane.end - lane.start),
+        deadline: this.deadline + (this.demo ? 2000 : 0),
+      });
+    }
   }
 
   stop(message, solution) {
@@ -124,7 +177,8 @@ export class Session {
     this.controller.abort();
     clearTimeout(this.timer);
     clearTimeout(this.watchdog);
-    this.worker?.terminate();
+    for (const lane of this.lanes) lane.worker.terminate();
+    this.wakeLock?.release().catch(() => {});
     if (this.started !== undefined) this.elapsed = performance.now() - this.started;
     this.finish(this, message, solution);
   }

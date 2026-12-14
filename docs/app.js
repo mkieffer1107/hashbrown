@@ -4,6 +4,22 @@ import { Session } from "./session.js";
 
 const get = id => document.getElementById(id);
 const selectedSeconds = () => Number(document.querySelector("[name=duration]:checked").value);
+const threads = () => Number(document.querySelector("[name=threads]:checked").value);
+for (const input of document.querySelectorAll("[name=threads]")) {
+  input.onchange = () => {
+    get("cpu-hint").textContent = threads() > 4 ? "High load. Your device may slow down or heat up quickly." :
+      "Each thread uses the selected warmth level.";
+  };
+}
+for (const [id, supported] of [["gpu", navigator.gpu], ["awake", navigator.wakeLock]]) {
+  if (!supported) {
+    get(id).checked = false;
+    get(id).disabled = true;
+    get(id + "-hint").textContent = "Unavailable in this browser.";
+  }
+}
+get("settings").onclick = () => get("options").showModal();
+get("done").onclick = () => get("options").close();
 const formatter = new Intl.NumberFormat("en-US");
 const formatOdds = new Intl.NumberFormat("en-US", {
   notation: "compact", compactDisplay: "long", maximumSignificantDigits: 3,
@@ -36,7 +52,11 @@ function draw(run) {
   get("counter").textContent = displayTime(run.duration - run.elapsed);
   get("odds-row").hidden = run.demo;
   get("odds").textContent = odds(run.chance);
-  if (run.job && !run.demo) get("status").textContent = "Solo mining block #" + formatter.format(run.job.height);
+  if (run.job && !run.demo) {
+    get("status").textContent = "Solo mining block #" + formatter.format(run.job.height);
+    get("note").textContent = run.threads + (run.threads === 1 ? " CPU thread" : " CPU threads") +
+      (run.gpu ? " + GPU" : "") + (run.awake ? " · " + run.screen : "") + ". Stop if hot.";
+  }
 }
 
 async function submit(solution) {
@@ -60,6 +80,7 @@ async function submit(solution) {
 
 function finish(run, message, solution) {
   active = null;
+  get("settings").hidden = false;
   document.body.classList.remove("cooking");
   draw(run);
   get("headline").textContent = solution ? "Order up!" : "Griddle off";
@@ -76,6 +97,7 @@ function finish(run, message, solution) {
 function begin(script) {
   if (active || document.hidden) return;
   get("setup").hidden = true;
+  get("settings").hidden = true;
   get("session").hidden = false;
   get("solution").hidden = true;
   get("headline").textContent = script ? "Now cooking" : "Demo run";
@@ -88,6 +110,9 @@ function begin(script) {
   active = new Session({
     script,
     seconds: selectedSeconds(),
+    threads: threads(),
+    gpu: get("gpu").checked,
+    awake: get("awake").checked,
     budget: Number(document.querySelector("[name=heat]:checked").value),
     update: draw,
     finish,
@@ -101,7 +126,10 @@ get("configure").onclick = () => {
   const minutes = selectedSeconds() / 60;
   const percent = Number(document.querySelector("[name=heat]:checked").value) * 2;
   get("terms").textContent = "Mine Bitcoin for up to " + minutes + (minutes === 1 ? " minute" : " minutes") +
-    " at about " + percent + "% of one CPU core. The chance of a payout is vanishingly small.";
+    (threads() === 1 ? " at about " + percent + "% of one CPU core" :
+      " on " + threads() + " CPU threads at about " + percent + "% load each") +
+    (get("gpu").checked ? ", plus GPU work" : "") + ". " +
+    (get("awake").checked ? "We’ll ask the screen to stay awake. " : "") + "The chance of a payout is vanishingly small.";
   get("error").hidden = true;
   get("confirm").showModal();
 };

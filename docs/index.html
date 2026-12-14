@@ -78,10 +78,45 @@
   </main>
   <footer>
     <button class="help-link" type="button" id="help"><span aria-hidden="true">?</span>How it works</button>
-    <span class="star" aria-hidden="true">✦</span>
+    <button id="settings" type="button" aria-haspopup="dialog">
+      <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M2 5.5h3m5 0h8M2 14.5h8m5 0h3"/><circle cx="7.5" cy="5.5" r="2.5"/><circle cx="12.5" cy="14.5" r="2.5"/>
+      </svg>Settings
+    </button>
     <a href="https://github.com/mkieffer1107/hashbrown" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
   </footer>
 
+  <dialog id="options" aria-labelledby="options-title">
+    <button type="button" class="close" aria-label="Close">×</button>
+    <h2 id="options-title">Settings</h2>
+    <p>For solo mining only. The demo always uses one CPU thread.</p>
+    <fieldset class="rule">
+      <legend>CPU threads</legend>
+      <div class="levels">
+        <label><input type="radio" name="threads" value="1" checked><span>1</span></label>
+        <label><input type="radio" name="threads" value="2"><span>2</span></label>
+        <label><input type="radio" name="threads" value="3"><span>3</span></label>
+        <label><input type="radio" name="threads" value="4"><span>4</span></label>
+        <label><input type="radio" name="threads" value="5"><span>5</span></label>
+        <label><input type="radio" name="threads" value="6"><span>6</span></label>
+        <label><input type="radio" name="threads" value="7"><span>7</span></label>
+        <label><input type="radio" name="threads" value="8"><span>8</span></label>
+      </div>
+    </fieldset>
+    <p class="hint" id="cpu-hint">Each thread uses the selected warmth level.</p>
+    <label class="toggle">
+      <strong>Use GPU for extra warmth</strong>
+      <input id="gpu" type="checkbox" role="switch" aria-describedby="gpu-hint">
+      <small id="gpu-hint">Use your graphics processor to try more hashes.</small>
+    </label>
+    <label class="toggle">
+      <strong>Keep screen awake</strong>
+      <input id="awake" type="checkbox" role="switch" aria-describedby="awake-hint">
+      <small id="awake-hint">Keep the display on until mining stops.</small>
+    </label>
+    <p class="hint">More work can mean more heat and faster battery drain. Stop if your device feels hot.</p>
+    <button type="button" class="primary" id="done">Done</button>
+  </dialog>
   <dialog id="confirm" aria-labelledby="confirm-title">
     <button type="button" class="close" aria-label="Close">×</button>
     <h2 id="confirm-title">Solo mining</h2>
@@ -104,7 +139,7 @@
     <h3>Can I actually win?</h3>
     <p>Yes, but expect zero. At 1 million hashes per second and a difficulty of 135 trillion, a minute gives you about a 1 in 10 quadrillion chance. A winning block pays the entire subsidy to your address if the network accepts and keeps it.</p>
     <h3>Where does the work happen?</h3>
-    <p>One CPU worker runs on your device. Light, Golden and Crispy aim for about 10%, 24% and 48% of one core. Actual warmth varies by device. Heat can shorten battery life. Keep the device uncovered and stop if it feels hot.</p>
+    <p>Light, Golden and Crispy use about 10%, 24% and 48% of a CPU core per thread. Settings lets you add threads, use a compatible GPU or keep the screen awake during mining. Heat can shorten battery life. Keep the device uncovered and stop if it feels hot.</p>
     <h3>What gets sent?</h3>
     <p>The browser asks <a href="https://bitcoin.publicnode.com/" target="_blank" rel="noopener noreferrer">PublicNode</a> for the latest Bitcoin block and builds a new one locally with only your payout. Only a winning block is sent for broadcast. That makes its payout public.</p>
     <h3>Just curious?</h3>
