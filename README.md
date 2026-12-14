@@ -18,7 +18,7 @@ At one million hashes per second and difficulty 135 trillion, a minute gives you
 
 Tap the mascot to flip the coin. Each tap restarts the 3.2-second wait for the next automatic flip. Tapping in midair lets the current toss finish.
 
-The ragtime track loops after the first interaction. **Settings → Mute audio** silences both music and clicks on this device. Haptics depend on browser and device support. On browsers with vibration support, each Auto-stop step gives a short, silent tick.
+The ragtime track loops after the first interaction. Buttons click and a tap on the mascot plays a coin flip. Automatic flips and sliders stay silent. **Settings → Mute audio** silences the music and sound effects on this device. Haptics depend on browser and device support. On browsers with vibration support, each Auto-stop step gives a short, silent tick.
 
 Mining defaults to four CPU threads. Open **Settings** to select 1–8 threads, add a WebGPU batch or request that the screen stay awake. GPU and screen wake start off. The browser may deny or release the screen lock. The demo always splits its 10,000 guesses across four CPU threads with both options off.
 

@@ -40,6 +40,7 @@ syncSliders();
 const mute = get("mute");
 try { mute.checked = localStorage.getItem("hashbrown-muted") === "true"; } catch {}
 const clickSound = new Audio("assets/click.wav");
+const coinSound = new Audio("assets/coin-flip.wav");
 let context, music, musicGain, priorSession, audioCheck, suspendTimer;
 let audioPaused = true;
 let needsGesture = false;
@@ -112,6 +113,7 @@ async function suspendAudio() {
 function quietAudio() {
   clearTimeout(audioCheck);
   clickSound.pause();
+  coinSound.pause();
   if (audioPaused) return;
   audioPaused = true;
   // Schedule silence on the audio clock even if iOS freezes page timers.
@@ -126,10 +128,10 @@ function quietAudio() {
   }
 }
 
-function playClick() {
+function playFeedback(sound = clickSound) {
   if (mute.checked || document.hidden) return;
-  clickSound.currentTime = 0;
-  clickSound.play().catch(() => {});
+  sound.currentTime = 0;
+  sound.play().catch(() => {});
 }
 
 // Unlock audio in a user gesture. Suspending preserves the exact loop position.
@@ -224,12 +226,12 @@ for (const input of heatInputs) {
     if (useSwitch) selectHeat(input);
     lastClick = performance.now();
     celebrate();
-    playClick();
+    playFeedback();
   });
   input.addEventListener("change", () => {
     if (performance.now() - lastClick < 40) return;
     celebrate();
-    playClick();
+    playFeedback();
   });
 }
 
@@ -597,7 +599,8 @@ document.addEventListener("click", event => {
   pressed = null;
   // WebKit's haptic switches forward clicks to their buttons except for
   // the mascot. Warmth choices handle their own keyboard and tap feedback.
-  if (control?.matches("button, a, .toggle input, #mascot + input")) playClick();
+  if (control?.matches("#mascot, #mascot + input")) playFeedback(coinSound);
+  else if (control?.matches("button, a, .toggle input")) playFeedback();
 }, true);
 
 const duration = get("duration");
