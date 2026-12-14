@@ -40,10 +40,12 @@ syncSliders();
 const mute = get("mute");
 try { mute.checked = localStorage.getItem("hashbrown-muted") === "true"; } catch {}
 const musicLevel = 0.16;
-const clickSound = new Audio("assets/click.wav?v=2");
-const coinSound = new Audio("assets/coin-flip.wav?v=2");
+const clickSound = "assets/click.wav?v=2";
+const coinSound = "assets/coin-flip.wav?v=2";
+const effects = new Map();
+const playing = new Map();
 let context, music, musicGain, priorSession, audioCheck, suspendTimer;
-let voice, sizzleBuffer, sizzle;
+let sizzleBuffer, sizzle;
 let audioPaused = true;
 let needsGesture = false;
 
@@ -110,6 +112,7 @@ async function startSizzle(run) {
 
 function startAudio() {
   if (mute.checked || document.hidden) return;
+  if (!audioPaused && context?.state === "running" && music) return;
   clearTimeout(suspendTimer);
   try {
     if (navigator.audioSession && priorSession === undefined) {
@@ -122,6 +125,7 @@ function startAudio() {
     if (!context || context.state === "closed") {
       stopSizzle();
       context = new AudioContext();
+      for (const url of [clickSound, coinSound, ...cheers]) loadEffect(url);
       music = musicGain = null;
     }
     const player = context;
@@ -150,9 +154,8 @@ async function suspendAudio() {
 
 function quietAudio() {
   clearTimeout(audioCheck);
-  clickSound.pause();
-  coinSound.pause();
-  voice?.pause();
+  for (const effect of playing.values()) effect.source?.stop();
+  playing.clear();
   stopSizzle();
   if (audioPaused) return;
   audioPaused = true;
@@ -168,13 +171,39 @@ function quietAudio() {
   }
 }
 
-function playFeedback(sound = clickSound) {
-  if (mute.checked || document.hidden) return;
-  sound.currentTime = 0;
-  sound.play().catch(() => {});
+// Decode once so quick taps never have to seek or restart media elements.
+function loadEffect(url) {
+  if (!effects.has(url)) {
+    const player = context;
+    const decoded = fetch(url)
+      .then(response => response.arrayBuffer())
+      .then(data => player.decodeAudioData(data))
+      .catch(() => { effects.delete(url); });
+    effects.set(url, decoded);
+  }
+  return effects.get(url);
+}
+
+async function playFeedback(url = clickSound, channel = url) {
+  if (mute.checked || document.hidden || !context) return;
+  const player = context;
+  playing.get(channel)?.source?.stop();
+  const effect = {};
+  playing.set(channel, effect);
+  const buffer = await loadEffect(url);
+  if (!buffer || player !== context || playing.get(channel) !== effect) return;
+  const source = player.createBufferSource();
+  effect.source = source;
+  source.buffer = buffer;
+  source.connect(player.destination);
+  source.onended = () => {
+    if (playing.get(channel) === effect) playing.delete(channel);
+  };
+  source.start();
 }
 
 // Unlock audio in a user gesture. Suspending preserves the exact loop position.
+document.addEventListener("keydown", unlockAudio, true);
 document.addEventListener("click", unlockAudio, true);
 document.addEventListener("pointerup", unlockAudio, true);
 document.addEventListener("input", startAudio, true);
@@ -187,9 +216,12 @@ mute.onchange = () => {
 // WebKit can report "running" with a stopped audio clock. Check for
 // progress, then try one suspend/resume cycle without blocking the UI.
 function resumeAudio(retried = false) {
-  if (!context || mute.checked || document.hidden) return;
+  if (mute.checked || document.hidden) return;
   clearTimeout(audioCheck);
   startAudio();
+  // A first visit can leave the decoded loop waiting for user activation.
+  // Keep it ready instead of rebuilding the context on the first tap.
+  if (!context || (context.state === "suspended" && context.currentTime === 0)) return;
   const player = context;
   const before = player.currentTime;
   audioCheck = setTimeout(() => {
@@ -209,7 +241,7 @@ function resumeAudio(retried = false) {
 
 function unlockAudio() {
   if (mute.checked || document.hidden) return;
-  if (needsGesture) {
+  if (needsGesture && context?.state === "running") {
     needsGesture = false;
     stopSizzle();
     context?.close().catch(() => {});
@@ -249,14 +281,14 @@ if (useSwitch) {
   selectHeat(initial);
 }
 
+const cheers = [];
 for (const input of heatInputs) {
   const icon = input.parentElement.querySelector("img");
-  const cheer = new Audio(icon.src.replace(".svg", ".wav?v=2"));
+  const cheer = icon.src.replace(".svg", ".wav?v=2");
+  cheers.push(cheer);
   let hop;
   function celebrate() {
-    voice?.pause();
-    voice = cheer;
-    playFeedback(voice);
+    playFeedback(cheer, "voice");
     if (reducedMotion.matches || !icon.animate) return;
     hop?.cancel();
     hop = icon.animate([
@@ -613,6 +645,7 @@ document.addEventListener("freeze", stopHidden);
 document.addEventListener("resume", restorePage);
 window.addEventListener("pagehide", stopHidden);
 window.addEventListener("pageshow", restorePage);
+startAudio();
 // On phones, a swipe away can blur the window before visibility changes.
 // Fade early without stopping work unless the page actually becomes hidden.
 if (navigator.maxTouchPoints) window.addEventListener("blur", quietAudio);
