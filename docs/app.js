@@ -306,7 +306,7 @@ function syncWalk() {
       return i % 24;
     });
     carry = animateSheet(flip, 8, 9, i => i % 24, 24);
-    if (flipOnLoad) flipCoin();
+    if (flipOnLoad) flipCoin(true);
     else nextFlip = setTimeout(flipCoin, 23 * frameMs);
   } else if (walk.playState === "paused") {
     walk.play();
@@ -315,9 +315,9 @@ function syncWalk() {
   }
 }
 
-function flipCoin() {
+function flipCoin(manual = false) {
   if (reducedMotion.matches || document.hidden) return;
-  flipOnLoad = !carry;
+  flipOnLoad = manual && !carry;
   if (!carry) return;
   clearTimeout(nextFlip);
   nextFlip = setTimeout(flipCoin, cycleMs);
@@ -328,13 +328,14 @@ function flipCoin() {
   carry.currentTime = 23 * frameMs;
   toss = animateSheet(flip, 8, 9, i => 33 + i, 38, 1);
   toss.onfinish = () => { toss = null; };
+  if (manual) playFeedback(coinSound);
 }
 function onMascotPress(event) {
-  if (event.isPrimary && event.button === 0) flipCoin();
+  if (event.isPrimary && event.button === 0) flipCoin(true);
 }
 mascot.addEventListener("pointerdown", onMascotPress);
 mascot.addEventListener("click", event => {
-  if (event.detail === 0) flipCoin(); // keyboard or assistive activation
+  if (event.detail === 0) flipCoin(true); // keyboard or assistive activation
 });
 poses.addEventListener("load", syncWalk);
 flip.addEventListener("load", syncWalk);
@@ -597,10 +598,8 @@ document.addEventListener("click", event => {
   const control = event.target.closest(tapSelector);
   if (control && (event.detail === 0 || control !== pressed)) vibrate(10);
   pressed = null;
-  // WebKit's haptic switches forward clicks to their buttons except for
-  // the mascot. Warmth choices handle their own keyboard and tap feedback.
-  if (control?.matches("#mascot, #mascot + input")) playFeedback(coinSound);
-  else if (control?.matches("button, a, .toggle input")) playFeedback();
+  // The mascot and warmth choices handle their own sound effects.
+  if (control !== mascot && control?.matches("button, a, .toggle input")) playFeedback();
 }, true);
 
 const duration = get("duration");
