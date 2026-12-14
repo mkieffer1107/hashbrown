@@ -398,11 +398,6 @@ function begin(script) {
 }
 
 get("configure").onclick = () => {
-  const details = ["Up to " + durationLabel(selectedSeconds())];
-  if (threads() > 1) details.push(threads() + " CPU threads");
-  if (get("gpu").checked) details.push("GPU on");
-  if (get("awake").checked) details.push("Keep screen awake");
-  get("terms").textContent = details.join(" · ") + ". Expect to earn nothing.";
   get("error").hidden = true;
   get("confirm").showModal();
 };

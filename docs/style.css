@@ -420,11 +420,11 @@ dialog::backdrop { background: rgb(45 18 6 / 52%); }
   background: var(--paper);
 }
 dialog h2 { font-size: 32px; }
-dialog h3, form { margin-top: 18px; }
+dialog h3 { margin-top: 18px; }
+#payout { margin-top: 8px; }
 dialog p { margin-top: 8px; text-wrap: pretty; }
 #info h3 { font-size: 17px; }
 #info h3 + p { margin-top: 2px; }
-#terms { font-size: 15px; font-weight: 700; margin-top: 0; }
 #confirm .caution { margin-top: 12px; font-size: 14px; line-height: 1.35; }
 #options .hint, .toggle small { font-size: 14px; color: #714738; line-height: 1.35; }
 #options .hint { margin-top: 12px; }
