@@ -40,7 +40,7 @@ syncSliders();
 const mute = get("mute");
 try { mute.checked = localStorage.getItem("hashbrown-muted") === "true"; } catch {}
 const musicLevel = 0.16;
-const clickSound = new Audio("assets/click.wav");
+const clickSound = new Audio("assets/click.wav?v=2");
 const coinSound = new Audio("assets/coin-flip.wav?v=2");
 let context, music, musicGain, priorSession, audioCheck, suspendTimer;
 let voice, sizzleBuffer, sizzle;
