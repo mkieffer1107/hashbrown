@@ -3,7 +3,26 @@ import assert from "node:assert/strict";
 import { Session, partition } from "../docs/session.js";
 import { genesis } from "../docs/bitcoin.js";
 
-const defaults = { seconds: 60, budget: 12, update() {}, finish() {} };
+const defaults = { seconds: 60, budget: 18, update() {}, finish() {} };
+
+test("warmth presets raise CPU time while keeping GPU batches bounded", t => {
+  globalThis.document = { hidden: false };
+  t.after(() => { delete globalThis.document; });
+  for (const [budget, expected, gpuLimit] of [[8, 8, 1024], [18, 18, 4096], [35, 35, 8192], [90, 35, 8192]]) {
+    const run = new Session({ ...defaults, budget, script: "mock", threads: 1, gpu: true });
+    const sent = [];
+    run.job = genesis;
+    run.started = performance.now();
+    run.deadline = Date.now() + 10000;
+    run.lanes = [false, true].map((gpu, i) => ({
+      ...partition(i, 2), gpu, worker: { postMessage: msg => sent.push(msg) },
+    }));
+    run.next();
+    assert.equal(sent[0].budget, expected);
+    assert.deepEqual(sent.map(msg => msg.limit), [65536, gpuLimit]);
+    assert.ok(sent.every(msg => msg.deadline === run.deadline));
+  }
+});
 
 test("auto-stop supports up to 20 minutes without extending the demo", () => {
   for (const seconds of [30, 60, 330, 1170, 1200, 1230]) {
@@ -40,6 +59,7 @@ test("four demo workers cover exactly 10,000 guesses even if one finishes late",
   replay.deadline = Date.now();
   replay.next();
   assert.deepEqual(requests.map(r => r.limit), [2500, 2500, 2500, 2500]);
+  assert.ok(requests.every(r => r.budget === 5));
   assert.deepEqual(requests.map(r => r.start), [9999, 7499, 4999, 2499].map(n => genesis.nonce - n));
   await replay.receive({ count: 2500, hash: genesis.hash, nonce: genesis.nonce }, replay.lanes[3]);
   for (const i of [0, 1, 2]) await replay.receive({ count: i === 0 ? 2497 : 2500 }, replay.lanes[i]);

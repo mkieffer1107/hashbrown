@@ -22,7 +22,7 @@ The ragtime track loops after the first interaction. Buttons click. The coin sou
 
 Mining defaults to four CPU threads. Open **Settings** to select 1–8 threads, add a WebGPU batch or request that the screen stay awake. GPU and screen wake start off. The browser may deny or release the screen lock. The demo always splits its 10,000 guesses across four CPU threads with both options off.
 
-Light, Golden and Crispy allocate roughly 5, 12 or 24 milliseconds per CPU thread per 50 ms interval. Optional GPU batches try up to 1,024, 4,096 or 8,192 additional nonces per interval. Workers have separate nonce ranges. The page waits for all workers before requesting more work. Each GPU session checks a historical test vector first and stops on failure.
+Light, Golden and Crispy give each CPU worker 8, 18 or 35 milliseconds per 50 ms interval. A worker checks its time after each group of 1,024 hashes and stops early if it reaches 65,536 hashes. The demo keeps its 5 ms budget and fixed 10,000-hash replay. Optional GPU batches try up to 1,024, 4,096 or 8,192 additional nonces per interval. Workers have separate nonce ranges. The page waits for all workers before requesting more work. Each GPU session checks a historical test vector first and stops on failure.
 
 Actual warmth and throughput depend on the device. More threads may slow down your device. Auto-stop defaults to one minute. The slider adjusts it from 30 seconds to 20 minutes in 30-second steps. Stop, hiding the tab, navigating away or losing connectivity ends the run. A Web Lock allows one session per browser storage partition.
 
@@ -53,7 +53,7 @@ The mascot walks automatically while the page is visible. Reduced motion keeps t
 
 During the demo, open **How it works** or **Settings**. The countdown and hash count should keep advancing, and the demo should finish even if the dialog stays open. On a short screen, scroll each dialog to the bottom and check that the top-right × stays visible and closes it.
 
-After editing `docs/session.js`, update its versioned import in `docs/app.js` first. When editing `docs/style.css` or `docs/app.js`, run `make test` and copy the updated asset URL from any cache key failure into `docs/index.html`. This lets returning browsers load the matching styles and script on the next page update.
+Update cache keys in order from `worker.js` to `session.js` to `app.js` to `index.html`. When editing `docs/style.css` or `docs/app.js`, run `make test` and copy the updated asset URL from any cache key failure into `docs/index.html`. This lets returning browsers load the matching styles and script on the next page update.
 
 `make test` uses Node.js 22.7+ and the bundled WebAssembly. Tests are offline and bounded. They cover the genesis hash, high nonces, address checksums, difficulty adjustments, coinbase construction, block serialization and worker scheduling.
 

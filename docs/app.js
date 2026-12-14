@@ -1,6 +1,6 @@
 import { payoutScript } from "./address.js";
 import { rpc } from "./bitcoin.js";
-import { Session } from "./session.js?v=0566596208";
+import { Session } from "./session.js?v=3b36bb1709";
 
 const get = id => document.getElementById(id);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");

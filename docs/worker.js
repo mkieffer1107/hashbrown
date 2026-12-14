@@ -17,7 +17,7 @@ self.onmessage = ({ data }) => {
     engine.prepare();
     currentHeader = header;
   }
-  const until = performance.now() + Math.min(budget, 24);
+  const until = performance.now() + Math.min(budget, 35);
   let count = 0;
   let hash = null;
   let nonce = 0;

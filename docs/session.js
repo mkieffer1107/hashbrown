@@ -21,7 +21,7 @@ export class Session {
     this.script = script;
     this.demo = !script;
     this.duration = this.demo ? 5000 : Math.min(seconds, 20 * 60) * 1000;
-    this.budget = Math.min(budget, 24);
+    this.budget = Math.min(budget, 35);
     this.threads = this.demo ? defaultThreads : Math.max(1, Math.min(threadLimit, Math.trunc(threads) || 1));
     this.gpu = !this.demo && gpu;
     this.awake = !this.demo && awake;
@@ -49,7 +49,7 @@ export class Session {
         this.pending = total;
         for (let index = 0; index < total; index++) {
           const gpu = index === this.threads;
-          const worker = new Worker(new URL(gpu ? "./gpu-worker.js" : "./worker.js", import.meta.url), { type: "module" });
+          const worker = new Worker(new URL(gpu ? "./gpu-worker.js" : "./worker.js?v=89e0762860", import.meta.url), { type: "module" });
           const lane = { worker, gpu };
           this.lanes.push(lane);
           worker.onerror = () => this.stop(gpu ? "GPU unavailable. Turn it off in Settings and try again." :
@@ -167,7 +167,7 @@ export class Session {
     const progress = Math.min(1, (this.due - this.started) / this.duration);
     this.pending = this.lanes.length;
     for (const lane of this.lanes) {
-      const cap = lane.gpu ? (this.budget <= 5 ? 1024 : this.budget <= 12 ? 4096 : 8192) : 65536;
+      const cap = lane.gpu ? (this.budget <= 8 ? 1024 : this.budget <= 18 ? 4096 : 8192) : 65536;
       lane.worker.postMessage({
         header: this.job.header,
         start: lane.start,
