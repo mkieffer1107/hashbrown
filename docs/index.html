@@ -7,22 +7,40 @@
   <meta name="description" content="A tiny Bitcoin solo miner that doubles as a hand warmer. Bring your own potato.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://bitcoin-rpc.publicnode.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Hash Brown · Proof of Warmth</title>
+  <link rel="canonical" href="https://hashbrown.wtf/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hashbrown.wtf/">
+  <meta property="og:site_name" content="Hash Brown">
+  <meta property="og:title" content="Warm your hands. Mine Bitcoin.">
+  <meta property="og:description" content="Hash Brown turns your phone into a hand warmer. Try a five-second demo.">
+  <meta property="og:video" content="https://hashbrown.wtf/assets/hash-brown-preview.mp4">
+  <meta property="og:video:secure_url" content="https://hashbrown.wtf/assets/hash-brown-preview.mp4">
+  <meta property="og:video:type" content="video/mp4">
+  <meta property="og:video:width" content="720">
+  <meta property="og:video:height" content="720">
+  <meta property="og:image" content="https://hashbrown.wtf/assets/hash-brown-preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1080">
+  <meta property="og:image:height" content="1080">
+  <meta property="og:image:alt" content="Hash Brown strutting in red sneakers with a Bitcoin against a sunny sky.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/icon.png">
   <link rel="preload" href="assets/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=c1cb724945">
-  <script type="module" src="app.js?v=b5f28be493"></script>
+  <link rel="stylesheet" href="style.css?v=0850e7cd62">
+  <script type="module" src="app.js?v=be547e17db"></script>
 </head>
 <body>
   <main>
     <header>
       <h1>Hash Brown</h1>
       <p class="motto"><span>Proof of Warmth</span></p>
-      <div class="mascot" id="mascot" role="img" aria-label="A smiling hash brown in red sneakers carrying a Bitcoin">
-        <div class="walk">
-          <img id="first-pose" src="assets/stride-start.webp" width="480" height="480" alt="">
-          <img id="poses" hidden alt="">
-        </div>
-      </div>
+      <button class="mascot" id="mascot" type="button" aria-label="Flip Hash Brown’s Bitcoin">
+        <span class="walk">
+          <img id="first-pose" src="assets/stride-start.webp?v=2" width="480" height="480" alt="">
+          <span class="coin-arm" hidden><img id="flip" alt=""></span>
+          <span class="stride" hidden><img id="poses" alt=""></span>
+        </span>
+      </button>
     </header>
 
     <section class="ticket" aria-label="Hash Brown hand warmer">
@@ -89,33 +107,35 @@
   <dialog id="options" aria-labelledby="options-title">
     <button type="button" class="close" aria-label="Close">×</button>
     <h2 id="options-title">Settings</h2>
-    <p>The demo always uses one CPU thread.</p>
-    <div class="threads rule">
-      <label for="threads">CPU threads</label>
-      <output for="threads" id="threads-value">1</output>
-      <input type="range" id="threads" min="1" max="8" step="1" value="1" aria-describedby="cpu-hint">
-      <div class="scale" aria-hidden="true">
-        <span>1</span><span>2</span><span>3</span><span>4</span>
-        <span>5</span><span>6</span><span>7</span><span>8</span>
+    <div id="work-settings">
+      <p>The demo always uses one CPU thread.</p>
+      <div class="threads rule">
+        <label for="threads">CPU threads</label>
+        <output for="threads" id="threads-value">1</output>
+        <input type="range" id="threads" min="1" max="8" step="1" value="1" aria-describedby="cpu-hint">
+        <div class="scale" aria-hidden="true">
+          <span>1</span><span>2</span><span>3</span><span>4</span>
+          <span>5</span><span>6</span><span>7</span><span>8</span>
+        </div>
       </div>
+      <p class="hint" id="cpu-hint">Each thread uses the selected warmth level.</p>
+      <label class="toggle">
+        <strong>Use GPU for extra warmth</strong>
+        <input id="gpu" type="checkbox" role="switch" aria-describedby="gpu-hint">
+        <small id="gpu-hint">Use your graphics processor to try more hashes.</small>
+      </label>
+      <label class="toggle">
+        <strong>Keep screen awake</strong>
+        <input id="awake" type="checkbox" role="switch" aria-describedby="awake-hint">
+        <small id="awake-hint">Keep the display on until mining stops.</small>
+      </label>
+      <p class="hint">More work can mean more heat and faster battery drain. Stop if your device feels hot.</p>
     </div>
-    <p class="hint" id="cpu-hint">Each thread uses the selected warmth level.</p>
     <label class="toggle">
-      <strong>Use GPU for extra warmth</strong>
-      <input id="gpu" type="checkbox" role="switch" aria-describedby="gpu-hint">
-      <small id="gpu-hint">Use your graphics processor to try more hashes.</small>
+      <strong>Mute audio</strong>
+      <input id="mute" type="checkbox" role="switch" aria-describedby="mute-hint">
+      <small id="mute-hint">Silence the music and clicks.</small>
     </label>
-    <label class="toggle">
-      <strong>Keep screen awake</strong>
-      <input id="awake" type="checkbox" role="switch" aria-describedby="awake-hint">
-      <small id="awake-hint">Keep the display on until mining stops.</small>
-    </label>
-    <label class="toggle">
-      <strong>Click sounds</strong>
-      <input id="sounds" type="checkbox" role="switch" aria-describedby="sounds-hint" checked>
-      <small id="sounds-hint">Play a click on selection, even in silent mode where supported.</small>
-    </label>
-    <p class="hint">More work can mean more heat and faster battery drain. Stop if your device feels hot.</p>
     <button type="button" class="primary" id="done">Done</button>
   </dialog>
   <dialog id="confirm" aria-labelledby="confirm-title">
@@ -124,10 +144,14 @@
     <p id="terms"></p>
     <p>This drains battery and can heat up your device. Stop if it feels hot. Leaving the page ends the run.</p>
     <form id="payout">
-      <label for="address">Your Bitcoin receiving address</label>
+      <label for="address">Bitcoin receiving address</label>
       <input id="address" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false"
-        maxlength="90" placeholder="bc1…, 1… or 3…" aria-describedby="privacy error">
-      <p id="privacy">Use a public mainnet address. Never enter a private key or recovery phrase. The address stays here unless you find a block.</p>
+        maxlength="90" placeholder="bc1…, 1… or 3…" aria-describedby="privacy recipient error">
+      <p id="privacy">Use a public mainnet address. Never enter a private key or recovery phrase.</p>
+      <div class="recipient-choice">
+        <button type="button" id="genesis" data-address="1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa" aria-describedby="recipient">No wallet? Use Satoshi’s address</button>
+        <p id="recipient" role="status">This option sends any reward to the genesis address. You won’t receive a payout.</p>
+      </div>
       <p id="error" role="alert" hidden></p>
       <button class="primary" id="start" type="submit">Start mining</button>
     </form>
@@ -138,11 +162,12 @@
     <h2 id="about-title">Proof of Warmth</h2>
     <p>Your phone is the griddle. Each guess at a Bitcoin block does a little work and gives off a little heat.</p>
     <h3>Can I actually win?</h3>
-    <p>Yes, but expect zero. At 1 million hashes per second and a difficulty of 135 trillion, a minute gives you about a 1 in 10 quadrillion chance. A winning block pays the entire subsidy to your address if the network accepts and keeps it.</p>
+    <p>Yes, but expect zero. At 1 million hashes per second and a difficulty of 135 trillion, a minute gives you about a 1 in 10 quadrillion chance. If the network accepts and keeps a winning block, the full subsidy goes to the address you selected.</p>
+    <p>No wallet? You can use <a href="https://mempool.space/address/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa" target="_blank" rel="noopener noreferrer">Satoshi’s genesis address</a>. You won’t receive a payout with that option.</p>
     <h3>Where does the work happen?</h3>
     <p>Light, Golden and Crispy use about 10%, 24% and 48% of a CPU core per thread. Settings lets you add threads, use a compatible GPU or keep the screen awake during mining. Heat can shorten battery life. Keep the device uncovered and stop if it feels hot.</p>
     <h3>What gets sent?</h3>
-    <p>The browser asks <a href="https://bitcoin.publicnode.com/" target="_blank" rel="noopener noreferrer">PublicNode</a> for the latest Bitcoin block and builds a new one locally with only your payout. Only a winning block is sent for broadcast. That makes its payout public.</p>
+    <p>The browser asks <a href="https://bitcoin.publicnode.com/" target="_blank" rel="noopener noreferrer">PublicNode</a> for the latest Bitcoin block and builds a new one locally. The address stays on your device unless a winning block is sent for broadcast.</p>
     <h3>Just curious?</h3>
     <p>The demo replays the final 10,000 guesses up to Bitcoin’s first winning nonce. It stays offline and has no payout.</p>
   </dialog>

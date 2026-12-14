@@ -37,33 +37,71 @@ get("duration").oninput = get("threads").oninput = syncSliders;
 window.addEventListener("pageshow", syncSliders);
 syncSliders();
 
+const mute = get("mute");
+try { mute.checked = localStorage.getItem("hashbrown-muted") === "true"; } catch {}
 const clickSound = new Audio("assets/click.wav");
-let priorSession;
-function restoreAudio() {
-  if (priorSession === undefined) return;
-  try { navigator.audioSession.type = priorSession; } catch {}
-  priorSession = undefined;
-}
-clickSound.addEventListener("ended", restoreAudio);
-clickSound.addEventListener("error", restoreAudio);
-window.addEventListener("pagehide", restoreAudio);
+let context, music, priorSession;
 
-function playClick() {
-  if (!get("sounds").checked) return;
-  // Request media playback for the user-initiated click only.
+async function loadMusic() {
+  const response = await fetch("assets/strut.flac");
+  if (!response.ok) throw new Error("Music unavailable");
+  const buffer = await context.decodeAudioData(await response.arrayBuffer());
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+  const volume = context.createGain();
+  volume.gain.value = 0.36;
+  source.connect(volume).connect(context.destination);
+  source.start();
+  return source;
+}
+
+function startAudio() {
+  if (mute.checked || document.hidden) return;
   try {
-    if (navigator.audioSession) {
-      priorSession ??= navigator.audioSession.type;
+    if (navigator.audioSession && priorSession === undefined) {
+      priorSession = navigator.audioSession.type;
       navigator.audioSession.type = "playback";
     }
-  } catch { restoreAudio(); }
-  try {
-    clickSound.currentTime = 0;
-    clickSound.play().catch(restoreAudio);
-  } catch {
-    restoreAudio();
+  } catch {}
+  if (!window.AudioContext) return;
+  context ??= new AudioContext();
+  if (context.state !== "running") context.resume().catch(() => {});
+  music ??= loadMusic().catch(() => { music = null; });
+}
+
+function quietAudio() {
+  clickSound.pause();
+  context?.suspend().catch(() => {});
+  if (priorSession !== undefined) {
+    try { navigator.audioSession.type = priorSession; } catch {}
+    priorSession = undefined;
   }
 }
+
+function playClick() {
+  if (mute.checked || document.hidden) return;
+  clickSound.currentTime = 0;
+  clickSound.play().catch(() => {});
+}
+
+// Unlock audio in a user gesture. Suspending preserves the exact loop position.
+document.addEventListener("click", startAudio, true);
+document.addEventListener("input", startAudio, true);
+mute.onchange = () => {
+  try { localStorage.setItem("hashbrown-muted", String(mute.checked)); } catch {}
+  if (mute.checked) quietAudio();
+  else startAudio();
+};
+function resumeAudio() {
+  if (context) startAudio();
+}
+window.addEventListener("pagehide", quietAudio);
+window.addEventListener("pageshow", resumeAudio);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) quietAudio();
+  else resumeAudio();
+});
 
 // On touch WebKit a direct tap on a native switch can produce a system
 // tick. Preserve the radio group's single choice and keyboard navigation.
@@ -131,7 +169,10 @@ for (const [id, supported] of [["gpu", navigator.gpu], ["awake", navigator.wakeL
     get(id + "-hint").textContent = "Unavailable in this browser.";
   }
 }
-get("settings").onclick = () => get("options").showModal();
+get("settings").onclick = () => {
+  get("work-settings").hidden = Boolean(active);
+  get("options").showModal();
+};
 get("done").onclick = () => get("options").close();
 const formatter = new Intl.NumberFormat("en-US");
 const formatOdds = new Intl.NumberFormat("en-US", {
@@ -140,41 +181,80 @@ const formatOdds = new Intl.NumberFormat("en-US", {
 let active;
 let blockUrl;
 
-// 96 frames at 30 fps. Reuse the 24-frame stride except for three blink
-// frames and 29 frames of the coin toss. The sheet has 7 columns and 8 rows.
+// Two independent 96-frame loops at 30 fps. A tap can advance the coin
+// arm to its launch pose without moving either foot out of stride.
+const mascot = get("mascot");
 const firstPose = get("first-pose");
 const poses = get("poses");
-const walkFrames = Array.from({ length: 97 }, (_, i) => {
-  let cell = i % 24;
-  if (i >= 14 && i <= 16) cell = 24 + i - 14;
-  if (i >= 28 && i <= 56) cell = 27 + i - 28;
-  const x = -(cell % 7) * 100 / 7;
-  const y = -Math.floor(cell / 7) * 100 / 8;
-  return { transform: `translate(${x}%, ${y}%)`, easing: "steps(1, end)" };
-});
-let walk;
+const flip = get("flip");
+const frameMs = 1000 / 30;
+const cycleMs = 3200;
+function loop(sheet, columns, rows, cellAt) {
+  const frames = Array.from({ length: 97 }, (_, i) => {
+    const cell = cellAt(i);
+    const x = -(cell % columns) * 100 / columns;
+    const y = -Math.floor(cell / columns) * 100 / rows;
+    return { transform: `translate(${x}%, ${y}%)`, easing: "steps(1, end)" };
+  });
+  return sheet.animate(frames, { duration: cycleMs, iterations: Infinity });
+}
 
-// Use frame zero at the same scale while the full sprite loads. The walk
-// belongs to the page, independent of any demo or mining session.
+let walk, toss, pendingFlip;
+let flipOnLoad = false;
 function syncWalk() {
-  if (document.hidden || reducedMotion.matches || !poses.animate) {
+  mascot.disabled = reducedMotion.matches || !poses.animate;
+  if (document.hidden || mascot.disabled) {
+    clearTimeout(pendingFlip);
+    flipOnLoad = false;
     walk?.pause();
-    if (reducedMotion.matches) {
-      poses.hidden = true;
+    toss?.pause();
+    if (mascot.disabled) {
+      poses.parentElement.hidden = flip.parentElement.hidden = true;
       firstPose.hidden = false;
-      if (walk) walk.currentTime = 0;
+      if (walk) walk.currentTime = toss.currentTime = 0;
     }
     return;
   }
-  if (!poses.src) poses.src = "assets/walk.webp";
-  if (!poses.naturalWidth) return;
+  if (!poses.src) poses.src = "assets/stride.webp";
+  if (!flip.src) flip.src = "assets/flip.webp";
+  if (!poses.naturalWidth || !flip.naturalWidth) return;
   firstPose.hidden = true;
-  poses.hidden = false;
-  if (!walk) walk = poses.animate(walkFrames, { duration: 3200, iterations: Infinity });
-  else if (walk.playState === "paused") walk.play();
+  poses.parentElement.hidden = flip.parentElement.hidden = false;
+  if (!walk) {
+    walk = loop(poses, 7, 6, i => {
+      if (i >= 14 && i <= 16) return 24 + i - 14; // blink
+      if (i >= 31 && i <= 40) return 27 + i - 31; // wink
+      return i % 24;
+    });
+    toss = loop(flip, 8, 9, i => i >= 14 && i <= 61 ? 24 + i - 14 : i % 24);
+    if (flipOnLoad) flipCoin();
+  } else {
+    walk.play();
+    toss.play();
+  }
 }
 
+function flipCoin() {
+  if (reducedMotion.matches || document.hidden) return;
+  flipOnLoad = !toss;
+  if (!toss) return;
+  clearTimeout(pendingFlip);
+  const frame = toss.currentTime % cycleMs / frameMs;
+  if (frame >= 22 && frame < 54) {
+    // One extra toss at the catch, even if several taps arrive in midair.
+    pendingFlip = setTimeout(flipCoin, (54 - frame) * frameMs + 16);
+    return;
+  }
+  toss.currentTime = 23 * frameMs;
+}
+mascot.addEventListener("pointerdown", event => {
+  if (event.isPrimary && event.button === 0) flipCoin();
+});
+mascot.addEventListener("click", event => {
+  if (event.detail === 0) flipCoin(); // keyboard or assistive activation
+});
 poses.addEventListener("load", syncWalk);
+flip.addEventListener("load", syncWalk);
 reducedMotion.addEventListener("change", syncWalk);
 window.addEventListener("pageshow", syncWalk);
 syncWalk();
@@ -232,7 +312,6 @@ async function submit(solution) {
 
 function finish(run, message, solution) {
   active = null;
-  get("settings").disabled = false;
   draw(run);
   get("headline").textContent = solution ? "Order up!" : "Griddle off";
   get("status").textContent = message;
@@ -248,7 +327,6 @@ function finish(run, message, solution) {
 function begin(script) {
   if (active || document.hidden) return;
   get("setup").inert = true;
-  get("settings").disabled = true;
   get("session").hidden = false;
   get("solution").hidden = true;
   get("headline").textContent = script ? "Now cooking" : "Demo run";
@@ -287,7 +365,7 @@ get("configure").onclick = () => {
 get("payout").onsubmit = async event => {
   event.preventDefault();
   const address = get("address").value.trim();
-  get("start").disabled = true;
+  get("start").disabled = shortcut.disabled = true;
   try {
     const script = await payoutScript(address);
     if (!get("confirm").open || get("address").value.trim() !== address) return;
@@ -298,11 +376,47 @@ get("payout").onsubmit = async event => {
     get("error").hidden = false;
     get("address").focus();
   } finally {
-    get("start").disabled = false;
+    get("start").disabled = shortcut.disabled = false;
   }
 };
 
-get("confirm").onclose = () => get("payout").reset();
+const addressInput = get("address");
+const shortcut = get("genesis");
+const genesisAddress = shortcut.dataset.address;
+const shortcutLabel = shortcut.textContent;
+const recipientHint = get("recipient").textContent;
+let ownAddress = "";
+
+function syncRecipient() {
+  const genesis = addressInput.value.trim() === genesisAddress;
+  shortcut.textContent = genesis ? "Use my own address" : shortcutLabel;
+  get("recipient").textContent = genesis
+    ? "Any reward goes to Satoshi’s genesis address. You won’t receive a payout."
+    : recipientHint;
+  get("start").textContent = genesis ? "Mine for Satoshi" : "Start mining";
+  get("error").hidden = true;
+}
+
+shortcut.onclick = () => {
+  if (addressInput.value.trim() === genesisAddress) {
+    addressInput.value = ownAddress;
+    addressInput.readOnly = false;
+    ownAddress = "";
+  } else {
+    ownAddress = addressInput.value;
+    addressInput.value = genesisAddress;
+    addressInput.readOnly = true;
+  }
+  syncRecipient();
+};
+addressInput.oninput = syncRecipient;
+get("confirm").onclose = () => {
+  get("payout").reset();
+  ownAddress = "";
+  addressInput.readOnly = false;
+  syncRecipient();
+};
+
 get("demo").onclick = () => begin(null);
 get("action").onclick = () => {
   if (active) return active.stop("You stopped the run.");
@@ -320,7 +434,10 @@ for (const close of document.querySelectorAll(".close")) {
 }
 
 function stopHidden() {
+  clearTimeout(pendingFlip);
+  flipOnLoad = false;
   walk?.pause();
+  toss?.pause();
   active?.stop("Stopped when you left the page.");
 }
 document.addEventListener("visibilitychange", () => {

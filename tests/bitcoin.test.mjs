@@ -43,6 +43,16 @@ test("WASM picks the numerical minimum including across signed nonce boundaries"
 const segwit = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";
 const taproot = "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0";
 
+test("the optional payout shortcut matches Bitcoin Core's genesis public key", async () => {
+  const html = await readFile(new URL("../docs/index.html", import.meta.url), "utf8");
+  const address = html.match(/id="genesis" data-address="([^"]+)"/)[1];
+  // genesisOutputScript in bitcoin/bitcoin, src/kernel/chainparams.cpp
+  const key = Buffer.from("04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb6" +
+    "49f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f", "hex");
+  const hash = createHash("ripemd160").update(sha(key)).digest("hex");
+  assert.equal(await payoutScript(address), "76a914" + hash + "88ac");
+});
+
 test("receiving addresses produce the expected scriptPubKeys", async () => {
   assert.equal(await payoutScript(segwit), "0014751e76e8199196d454941c45d1b3a323f1433bd6");
   assert.equal(await payoutScript(taproot.toUpperCase()),

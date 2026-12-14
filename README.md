@@ -1,6 +1,6 @@
 # Hash Brown
 
-<img src="docs/assets/hash-brown.webp" alt="Hash Brown carrying a Bitcoin" width="160" align="right">
+<img src="docs/assets/hash-brown-walk.gif" alt="Hash Brown walking and flipping a Bitcoin" width="160" align="right">
 
 **Proof of Warmth** · A tiny, opt-in Bitcoin solo miner that doubles as a hand warmer.
 
@@ -8,11 +8,17 @@
 
 **Try a 5-second demo** replays 10,000 hashes ending at the winning nonce of Bitcoin’s genesis block. It works without a wallet or Bitcoin network requests. The replay has no payout.
 
-**Start warming** opens a confirmation screen. Enter your own public Bitcoin receiving address and choose **Start mining** to try for a real block. Never enter a private key or recovery phrase. At one million hashes per second and difficulty 135 trillion, a minute gives you about a 1 in 10 quadrillion chance of finding a block. Expect zero earnings.
+**Start warming** opens a confirmation screen. Enter your own public Bitcoin receiving address and choose **Start mining** to try for a real block. Never enter a private key or recovery phrase.
+
+**No wallet?** Choose **Use Satoshi’s address** to fill in the [genesis address](https://mempool.space/address/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa). If you choose **Mine for Satoshi**, any reward goes there. You receive no payout.
+
+At one million hashes per second and difficulty 135 trillion, a minute gives you about a 1 in 10 quadrillion chance of finding a block. Expect zero earnings.
 
 ## Heat and controls
 
-The default is one CPU thread. Open **Settings** to select 1–8 threads, add a WebGPU batch or request that the screen stay awake. Both switches start off. The browser may deny or release the screen lock. The demo always stays on one CPU thread with both options off.
+Tap the mascot to flip the coin. The ragtime track loops after the first interaction. **Settings → Mute audio** silences both music and clicks on this device.
+
+The default is one CPU thread. Open **Settings** to select 1–8 threads, add a WebGPU batch or request that the screen stay awake. GPU and screen wake start off. The browser may deny or release the screen lock. The demo always stays on one CPU thread with both options off.
 
 Light, Golden and Crispy allocate roughly 5, 12 or 24 milliseconds per CPU thread per 50 ms interval. Optional GPU batches try up to 1,024, 4,096 or 8,192 additional nonces per interval. Workers have separate nonce ranges. The page waits for all workers before requesting more work. Each GPU session checks a historical test vector first and stops on failure.
 
