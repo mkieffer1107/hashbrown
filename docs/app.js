@@ -42,6 +42,7 @@ try { mute.checked = localStorage.getItem("hashbrown-muted") === "true"; } catch
 const clickSound = new Audio("assets/click.wav");
 const coinSound = new Audio("assets/coin-flip.wav");
 let context, music, musicGain, priorSession, audioCheck, suspendTimer;
+let voice, sizzleBuffer, sizzle;
 let audioPaused = true;
 let needsGesture = false;
 
@@ -72,6 +73,40 @@ async function loadMusic(player) {
   return source;
 }
 
+function stopSizzle() {
+  if (!sizzle) return;
+  const { source, gain } = sizzle;
+  sizzle = null;
+  const now = source.context.currentTime;
+  gain.cancelScheduledValues(now);
+  gain.setTargetAtTime(0, now, 0.012);
+  source.stop(now + 0.07);
+}
+
+async function startSizzle(run) {
+  if (!context || audioPaused || mute.checked || !run?.started || sizzle) return;
+  const player = context;
+  try {
+    sizzleBuffer ??= fetch("assets/sizzle.flac")
+      .then(response => response.arrayBuffer())
+      .then(data => player.decodeAudioData(data));
+    const buffer = await sizzleBuffer;
+    if (active !== run || audioPaused || mute.checked || player !== context || sizzle) return;
+    const source = player.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const volume = player.createGain();
+    const gain = volume.gain;
+    gain.value = 0;
+    gain.setTargetAtTime(0.17, player.currentTime, 0.07);
+    source.connect(volume).connect(player.destination);
+    source.start();
+    sizzle = { source, gain };
+  } catch {
+    sizzleBuffer = null;
+  }
+}
+
 function startAudio() {
   if (mute.checked || document.hidden) return;
   clearTimeout(suspendTimer);
@@ -84,6 +119,7 @@ function startAudio() {
   if (!window.AudioContext) return;
   try {
     if (!context || context.state === "closed") {
+      stopSizzle();
       context = new AudioContext();
       music = musicGain = null;
     }
@@ -91,6 +127,7 @@ function startAudio() {
     if (audioPaused || player.state !== "running") player.resume().catch(() => {});
     if (audioPaused) fadeMusic(0.36, 0.14);
     audioPaused = false;
+    startSizzle(active);
     music ??= loadMusic(player).catch(() => {
       if (player === context) music = null;
     });
@@ -114,6 +151,8 @@ function quietAudio() {
   clearTimeout(audioCheck);
   clickSound.pause();
   coinSound.pause();
+  voice?.pause();
+  stopSizzle();
   if (audioPaused) return;
   audioPaused = true;
   // Schedule silence on the audio clock even if iOS freezes page timers.
@@ -171,6 +210,7 @@ function unlockAudio() {
   if (mute.checked || document.hidden) return;
   if (needsGesture) {
     needsGesture = false;
+    stopSizzle();
     context?.close().catch(() => {});
     context = music = musicGain = null;
   }
@@ -210,8 +250,12 @@ if (useSwitch) {
 
 for (const input of heatInputs) {
   const icon = input.parentElement.querySelector("img");
+  const cheer = new Audio(icon.src.replace(".svg", ".wav"));
   let hop;
   function celebrate() {
+    voice?.pause();
+    voice = cheer;
+    playFeedback(voice);
     if (reducedMotion.matches || !icon.animate) return;
     hop?.cancel();
     hop = icon.animate([
@@ -295,8 +339,8 @@ function syncWalk() {
     }
     return;
   }
-  if (!poses.src) poses.src = "assets/stride.webp";
-  if (!flip.src) flip.src = "assets/flip.webp";
+  if (!poses.src) poses.src = "assets/stride.webp?v=2";
+  if (!flip.src) flip.src = "assets/flip.webp?v=2";
   if (!poses.naturalWidth || !flip.naturalWidth) return;
   firstPose.hidden = true;
   poses.parentElement.hidden = flip.parentElement.hidden = false;
@@ -363,6 +407,7 @@ function odds(chance) {
 }
 
 function draw(run) {
+  if (run === active && run.started && !run.count) startSizzle(run);
   get("count").textContent = formatter.format(run.count);
   get("speed").textContent = run.elapsed < 100 ? "—" : speed(run.count * 1000 / run.elapsed);
   get("counter").textContent = displayTime(run.duration - run.elapsed);
@@ -396,6 +441,7 @@ async function submit(solution) {
 
 function finish(run, message, solution) {
   active = null;
+  stopSizzle();
   draw(run);
   get("headline").textContent = solution ? "Order up!" : "Griddle off";
   get("status").textContent = message;
