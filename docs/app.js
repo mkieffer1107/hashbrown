@@ -40,8 +40,19 @@ syncSliders();
 const mute = get("mute");
 try { mute.checked = localStorage.getItem("hashbrown-muted") === "true"; } catch {}
 const clickSound = new Audio("assets/click.wav");
-let context, music, priorSession, audioCheck;
+let context, music, musicGain, priorSession, audioCheck, suspendTimer;
+let audioPaused = true;
 let needsGesture = false;
+
+// Reverse an unfinished fade from its current level on a quick second tap.
+function fadeMusic(level, seconds) {
+  if (!musicGain) return;
+  const now = context.currentTime;
+  const current = musicGain.value;
+  musicGain.cancelScheduledValues(now);
+  musicGain.setValueAtTime(seconds ? current : level, now);
+  if (seconds) musicGain.linearRampToValueAtTime(level, now + seconds);
+}
 
 async function loadMusic(player) {
   const response = await fetch("assets/strut.flac");
@@ -52,14 +63,17 @@ async function loadMusic(player) {
   source.buffer = buffer;
   source.loop = true;
   const volume = player.createGain();
-  volume.gain.value = 0.36;
+  musicGain = volume.gain;
+  musicGain.value = 0;
   source.connect(volume).connect(player.destination);
   source.start();
+  if (!audioPaused) fadeMusic(0.36, 0.14);
   return source;
 }
 
 function startAudio() {
   if (mute.checked || document.hidden) return;
+  clearTimeout(suspendTimer);
   try {
     if (navigator.audioSession && priorSession === undefined) {
       priorSession = navigator.audioSession.type;
@@ -70,10 +84,12 @@ function startAudio() {
   try {
     if (!context || context.state === "closed") {
       context = new AudioContext();
-      music = null;
+      music = musicGain = null;
     }
     const player = context;
-    if (player.state !== "running") player.resume().catch(() => {});
+    if (audioPaused || player.state !== "running") player.resume().catch(() => {});
+    if (audioPaused) fadeMusic(0.36, 0.14);
+    audioPaused = false;
     music ??= loadMusic(player).catch(() => {
       if (player === context) music = null;
     });
@@ -82,13 +98,30 @@ function startAudio() {
   }
 }
 
-function quietAudio() {
-  clearTimeout(audioCheck);
-  clickSound.pause();
-  context?.suspend().catch(() => {});
+async function suspendAudio() {
+  const player = context;
+  if (!audioPaused) return;
+  try { await player?.suspend(); } catch {}
+  if (!audioPaused || player !== context) return;
   if (priorSession !== undefined) {
     try { navigator.audioSession.type = priorSession; } catch {}
     priorSession = undefined;
+  }
+}
+
+function quietAudio() {
+  clearTimeout(audioCheck);
+  clearTimeout(suspendTimer);
+  clickSound.pause();
+  audioPaused = true;
+  // Leave silent samples in the output queue before releasing playback on iOS.
+  // A hidden page may freeze before a timer runs, so suspend it immediately.
+  if (!document.hidden && !pagePaused && musicGain && context.state === "running") {
+    fadeMusic(0, 0.045);
+    suspendTimer = setTimeout(suspendAudio, 120);
+  } else {
+    fadeMusic(0, 0);
+    suspendAudio();
   }
 }
 
@@ -136,7 +169,7 @@ function unlockAudio() {
   if (needsGesture) {
     needsGesture = false;
     context?.close().catch(() => {});
-    context = music = null;
+    context = music = musicGain = null;
   }
   startAudio();
 }
