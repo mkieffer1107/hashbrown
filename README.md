@@ -16,7 +16,7 @@ The default is one CPU thread. Open **Settings** to select 1–8 threads, add a 
 
 Light, Golden and Crispy allocate roughly 5, 12 or 24 milliseconds per CPU thread per 50 ms interval. Optional GPU batches try up to 1,024, 4,096 or 8,192 additional nonces per interval. Workers have separate nonce ranges. The page waits for all workers before requesting more work. Each GPU session checks a historical test vector first and stops on failure.
 
-Actual warmth and throughput depend on the device. More threads may slow down your device. Sessions default to one minute and end after at most five minutes. Stop, hiding the tab, navigating away or losing connectivity ends the run. A Web Lock allows one session per browser storage partition.
+Actual warmth and throughput depend on the device. More threads may slow down your device. Auto-stop defaults to one minute. The slider adjusts it from 30 seconds to five minutes in 30-second steps. Stop, hiding the tab, navigating away or losing connectivity ends the run. A Web Lock allows one session per browser storage partition.
 
 Heat drains the battery and can shorten its life. The site cannot measure phone temperature. Keep the device uncovered and stop if it feels hot.
 

@@ -29,23 +29,20 @@
           <legend>Warmth</legend>
           <div class="levels">
             <label><input type="radio" name="heat" value="5">
-              <span><i class="steam" aria-hidden="true"></i>Light</span>
+              <span><img src="assets/light.svg" alt="" width="39" height="32">Light</span>
             </label>
             <label><input type="radio" name="heat" value="12" checked>
-              <span><i class="steam two" aria-hidden="true"></i>Golden</span>
+              <span><img src="assets/golden.svg" alt="" width="39" height="32">Golden</span>
             </label>
             <label><input type="radio" name="heat" value="24">
-              <span><i class="steam three" aria-hidden="true"></i>Crispy</span>
+              <span><img src="assets/crispy.svg" alt="" width="39" height="32">Crispy</span>
             </label>
           </div>
         </fieldset>
-        <div class="timer" role="radiogroup" aria-labelledby="timer-label">
-          <span id="timer-label">Auto-stop</span>
-          <div class="levels">
-            <label><input type="radio" name="duration" value="60" checked><span>1 min</span></label>
-            <label><input type="radio" name="duration" value="180"><span>3 min</span></label>
-            <label><input type="radio" name="duration" value="300"><span>5 min</span></label>
-          </div>
+        <div class="timer">
+          <label for="duration">Auto-stop</label>
+          <input type="range" id="duration" min="30" max="300" step="30" value="60">
+          <output for="duration" id="duration-value">1 min</output>
         </div>
         <button type="button" id="configure" class="primary" disabled>
           <i class="steam three" aria-hidden="true"></i>Start warming
@@ -90,19 +87,15 @@
     <button type="button" class="close" aria-label="Close">×</button>
     <h2 id="options-title">Settings</h2>
     <p>For solo mining only. The demo always uses one CPU thread.</p>
-    <fieldset class="rule">
-      <legend>CPU threads</legend>
-      <div class="levels">
-        <label><input type="radio" name="threads" value="1" checked><span>1</span></label>
-        <label><input type="radio" name="threads" value="2"><span>2</span></label>
-        <label><input type="radio" name="threads" value="3"><span>3</span></label>
-        <label><input type="radio" name="threads" value="4"><span>4</span></label>
-        <label><input type="radio" name="threads" value="5"><span>5</span></label>
-        <label><input type="radio" name="threads" value="6"><span>6</span></label>
-        <label><input type="radio" name="threads" value="7"><span>7</span></label>
-        <label><input type="radio" name="threads" value="8"><span>8</span></label>
+    <div class="threads rule">
+      <label for="threads">CPU threads</label>
+      <output for="threads" id="threads-value">1</output>
+      <input type="range" id="threads" min="1" max="8" step="1" value="1" aria-describedby="cpu-hint">
+      <div class="scale" aria-hidden="true">
+        <span>1</span><span>2</span><span>3</span><span>4</span>
+        <span>5</span><span>6</span><span>7</span><span>8</span>
       </div>
-    </fieldset>
+    </div>
     <p class="hint" id="cpu-hint">Each thread uses the selected warmth level.</p>
     <label class="toggle">
       <strong>Use GPU for extra warmth</strong>

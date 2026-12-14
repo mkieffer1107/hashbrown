@@ -158,7 +158,7 @@ em { color: var(--rust); font-style: normal; }
   background: repeating-linear-gradient(90deg, var(--rule) 0 7px, transparent 7px 13px);
 }
 fieldset { width: 100%; }
-legend, #timer-label, form label { font-weight: 800; font-size: 1.06rem; letter-spacing: -.02em; }
+legend, .timer label, .threads label, form label { font-weight: 800; font-size: 1.06rem; letter-spacing: -.02em; }
 legend { float: left; margin-bottom: 10px; }
 .levels {
   clear: both;
@@ -194,26 +194,105 @@ legend { float: left; margin-bottom: 10px; }
   background: currentColor;
   mask: url("assets/steam.svg") 0 center / 8px 22px repeat-x;
 }
-.steam.two { width: 16px; }
 .steam.three { width: 24px; }
-.levels .steam { color: var(--rust); }
-.timer {
-  display: flex;
+.levels img {
+  width: 39px;
+  height: 32px;
+  transform-origin: 50% 88%;
+  pointer-events: none;
+}
+@keyframes wiggle {
+  0%, 100% { rotate: 0deg; }
+  30% { rotate: -12deg; }
+  66% { rotate: 10deg; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .levels label:hover img { animation: wiggle 360ms ease-in-out; }
+}
+
+.timer, .threads {
+  display: grid;
   align-items: center;
-  gap: 16px;
-  margin: 21px 0 24px;
+  gap: 12px;
 }
-#timer-label { white-space: nowrap; }
-.timer .levels { flex: 1; gap: 6px; }
-.timer .levels span {
-  height: 43px;
-  font-size: 14px;
-  border-radius: 12px;
-  white-space: nowrap;
+.timer {
+  grid-template-columns: auto minmax(0, 1fr) 4.5rem;
+  margin: 18px 0 21px;
+  text-align: left;
 }
-@media (max-width: 356px) {
-  .timer { display: block; }
-  #timer-label { display: block; text-align: left; margin-bottom: 8px; }
+.threads {
+  grid-template-columns: 1fr auto;
+  row-gap: 0;
+}
+.threads input, .scale { grid-column: 1 / -1; }
+.scale {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 750;
+  color: #714738;
+}
+.scale span { width: 12px; text-align: center; }
+output {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  min-width: 38px;
+  border-radius: 10px;
+  background: #ffe4a6;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+input[type=range] {
+  --rail: linear-gradient(to right, var(--gold) var(--fill, 0%), #ecdfc9 var(--fill, 0%));
+  appearance: none;
+  background: transparent;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+  border-radius: 10px;
+}
+input[type=range]:focus-visible { outline-offset: -1px; }
+input[type=range]::-webkit-slider-runnable-track {
+  height: 10px;
+  background: var(--rail);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+}
+input[type=range]::-moz-range-track {
+  height: 6px;
+  background: var(--rail);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+}
+input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -11px;
+  height: 28px;
+  width: 28px;
+  background: var(--gold);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px var(--ink);
+  border-radius: 50%;
+}
+input[type=range]::-moz-range-thumb {
+  height: 24px;
+  width: 24px;
+  background: var(--gold);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px var(--ink);
+  border-radius: 50%;
+}
+@media (max-width: 365px) {
+  .timer { grid-template-columns: 1fr auto; row-gap: 0; }
+  .timer input { grid-column: 1 / -1; grid-row: 2; }
+  .timer output { width: 4.5rem; }
 }
 .primary {
   min-height: 60px;
@@ -286,8 +365,6 @@ dialog::backdrop { background: rgb(45 18 6 / 52%); }
 dialog h2 { padding-right: 32px; font-size: 32px; }
 dialog h3, form { margin-top: 18px; }
 dialog p { margin-top: 8px; text-wrap: pretty; }
-#options .levels { grid-template-columns: repeat(4, 1fr); }
-#options .levels span { height: 44px; font-size: 17px; }
 #options .hint, .toggle small { font-size: 14px; color: #714738; line-height: 1.35; }
 #options .hint { margin-top: 12px; }
 .toggle {
@@ -389,8 +466,8 @@ dd { font-weight: 800; }
   h2 { font-size: clamp(28px, 7.9vw, 32px); }
   .rule { margin-top: 15px; padding-top: 14px; }
   legend { margin-bottom: 7px; }
-  .levels span { height: 62px; gap: 2px; }
-  .timer { margin: 16px 0 18px; gap: 12px; }
+  .levels span { height: 70px; gap: 1px; }
+  .timer { margin: 12px 0 14px; column-gap: 10px; }
   .primary { min-height: 54px; font-size: 19px; }
   .text-link { margin-top: 7px; }
   footer { padding: 14px 0 8px; }
@@ -401,8 +478,8 @@ dd { font-weight: 800; }
   main { gap: 12px; padding-top: 14px; }
   .mascot { width: 19svh; margin-top: 8px; }
   .ticket { padding-top: 16px; }
-  .levels span { height: 52px; flex-direction: row; gap: 4px; font-size: 14px; }
-  .levels .steam { transform: scale(.8); }
+  .levels span { height: 61px; gap: 0; font-size: 14px; }
+  .levels img { width: 34px; height: 28px; }
   h2 { font-size: 26px; }
   .cooking .mascot { width: 14svh; }
   #session .rule { margin-top: 8px; padding-top: 8px; }

@@ -3,14 +3,56 @@ import { rpc } from "./bitcoin.js";
 import { Session } from "./session.js";
 
 const get = id => document.getElementById(id);
-const selectedSeconds = () => Number(document.querySelector("[name=duration]:checked").value);
-const threads = () => Number(document.querySelector("[name=threads]:checked").value);
-for (const input of document.querySelectorAll("[name=threads]")) {
-  input.onchange = () => {
-    get("cpu-hint").textContent = threads() > 4 ? "High load. Your device may slow down or heat up quickly." :
-      "Each thread uses the selected warmth level.";
-  };
+const selectedSeconds = () => get("duration").valueAsNumber;
+const threads = () => get("threads").valueAsNumber;
+
+function durationLabel(seconds, compact = false) {
+  const minutes = Math.floor(seconds / 60);
+  if (compact && minutes && seconds % 60) return minutes + "m " + seconds % 60 + "s";
+  const parts = [];
+  if (minutes) parts.push(minutes + (compact ? " min" : minutes === 1 ? " minute" : " minutes"));
+  if (seconds % 60) parts.push(seconds % 60 + (compact ? " sec" : " seconds"));
+  return parts.join(" ");
 }
+
+function syncSliders() {
+  for (const input of [get("duration"), get("threads")]) {
+    const progress = (input.valueAsNumber - input.min) / (input.max - input.min);
+    input.style.setProperty("--fill", progress * 100 + "%");
+  }
+  get("duration-value").value = durationLabel(selectedSeconds(), true);
+  get("duration").setAttribute("aria-valuetext", durationLabel(selectedSeconds()));
+  get("threads-value").value = threads();
+  get("cpu-hint").textContent = threads() > 4 ? "High load. Your device may slow down or heat up quickly." :
+    "Each thread uses the selected warmth level.";
+}
+get("duration").oninput = get("threads").oninput = syncSliders;
+window.addEventListener("pageshow", syncSliders);
+syncSliders();
+
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+for (const input of document.querySelectorAll("[name=heat]")) {
+  const icon = input.parentElement.querySelector("img");
+  let hop;
+  function celebrate() {
+    if (reducedMotion.matches || !icon.animate) return;
+    // A single interaction can dispatch both click and change.
+    if (hop?.playState === "running" && !hop.currentTime) return;
+    hop?.cancel();
+    hop = icon.animate([
+      { transform: "none" },
+      { transform: "scale(1.13, .84)", offset: .16 },
+      { transform: "translateY(-6px) rotate(12deg) scale(.96, 1.12)", offset: .43 },
+      { transform: "scale(1.09, .9) rotate(-5deg)", offset: .72 },
+      { transform: "none" },
+    ], { duration: 440, easing: "ease-in-out" });
+  }
+  // Arrow keys can change a radio without a click. Tapping the current
+  // choice should replay the hop, too.
+  input.addEventListener("change", celebrate);
+  input.addEventListener("click", celebrate);
+}
+
 for (const [id, supported] of [["gpu", navigator.gpu], ["awake", navigator.wakeLock]]) {
   if (!supported) {
     get(id).checked = false;
@@ -123,9 +165,8 @@ function begin(script) {
 }
 
 get("configure").onclick = () => {
-  const minutes = selectedSeconds() / 60;
   const percent = Number(document.querySelector("[name=heat]:checked").value) * 2;
-  get("terms").textContent = "Mine Bitcoin for up to " + minutes + (minutes === 1 ? " minute" : " minutes") +
+  get("terms").textContent = "Mine Bitcoin for up to " + durationLabel(selectedSeconds()) +
     (threads() === 1 ? " at about " + percent + "% of one CPU core" :
       " on " + threads() + " CPU threads at about " + percent + "% load each") +
     (get("gpu").checked ? ", plus GPU work" : "") + ". " +
