@@ -40,7 +40,7 @@ syncSliders();
 const mute = get("mute");
 try { mute.checked = localStorage.getItem("hashbrown-muted") === "true"; } catch {}
 const clickSound = new Audio("assets/click.wav");
-const coinSound = new Audio("assets/coin-flip.wav");
+const coinSound = new Audio("assets/coin-flip.wav?v=2");
 let context, music, musicGain, priorSession, audioCheck, suspendTimer;
 let voice, sizzleBuffer, sizzle;
 let audioPaused = true;
@@ -250,7 +250,7 @@ if (useSwitch) {
 
 for (const input of heatInputs) {
   const icon = input.parentElement.querySelector("img");
-  const cheer = new Audio(icon.src.replace(".svg", ".wav"));
+  const cheer = new Audio(icon.src.replace(".svg", ".wav?v=2"));
   let hop;
   function celebrate() {
     voice?.pause();
