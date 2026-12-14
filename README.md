@@ -16,7 +16,9 @@ At one million hashes per second and difficulty 135 trillion, a minute gives you
 
 ## Heat and controls
 
-Tap the mascot to flip the coin. The ragtime track loops after the first interaction. **Settings → Mute audio** silences both music and clicks on this device.
+Tap the mascot to flip the coin. Each tap restarts the 3.2-second wait for the next automatic flip. Tapping in midair lets the current toss finish.
+
+The ragtime track loops after the first interaction. **Settings → Mute audio** silences both music and clicks on this device. Haptics depend on browser and device support. On browsers with vibration support, each Auto-stop step gives a short, silent tick.
 
 The default is one CPU thread. Open **Settings** to select 1–8 threads, add a WebGPU batch or request that the screen stay awake. GPU and screen wake start off. The browser may deny or release the screen lock. The demo always stays on one CPU thread with both options off.
 

@@ -40,18 +40,20 @@ syncSliders();
 const mute = get("mute");
 try { mute.checked = localStorage.getItem("hashbrown-muted") === "true"; } catch {}
 const clickSound = new Audio("assets/click.wav");
-let context, music, priorSession;
+let context, music, priorSession, audioCheck;
+let needsGesture = false;
 
-async function loadMusic() {
+async function loadMusic(player) {
   const response = await fetch("assets/strut.flac");
   if (!response.ok) throw new Error("Music unavailable");
-  const buffer = await context.decodeAudioData(await response.arrayBuffer());
-  const source = context.createBufferSource();
+  const buffer = await player.decodeAudioData(await response.arrayBuffer());
+  if (player !== context) return;
+  const source = player.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
-  const volume = context.createGain();
+  const volume = player.createGain();
   volume.gain.value = 0.36;
-  source.connect(volume).connect(context.destination);
+  source.connect(volume).connect(player.destination);
   source.start();
   return source;
 }
@@ -65,12 +67,23 @@ function startAudio() {
     }
   } catch {}
   if (!window.AudioContext) return;
-  context ??= new AudioContext();
-  if (context.state !== "running") context.resume().catch(() => {});
-  music ??= loadMusic().catch(() => { music = null; });
+  try {
+    if (!context || context.state === "closed") {
+      context = new AudioContext();
+      music = null;
+    }
+    const player = context;
+    if (player.state !== "running") player.resume().catch(() => {});
+    music ??= loadMusic(player).catch(() => {
+      if (player === context) music = null;
+    });
+  } catch {
+    // A browser can require another gesture to allow playback.
+  }
 }
 
 function quietAudio() {
+  clearTimeout(audioCheck);
   clickSound.pause();
   context?.suspend().catch(() => {});
   if (priorSession !== undefined) {
@@ -86,27 +99,52 @@ function playClick() {
 }
 
 // Unlock audio in a user gesture. Suspending preserves the exact loop position.
-document.addEventListener("click", startAudio, true);
+document.addEventListener("click", unlockAudio, true);
+document.addEventListener("pointerup", unlockAudio, true);
 document.addEventListener("input", startAudio, true);
 mute.onchange = () => {
   try { localStorage.setItem("hashbrown-muted", String(mute.checked)); } catch {}
   if (mute.checked) quietAudio();
   else startAudio();
 };
-function resumeAudio() {
-  if (context) startAudio();
+
+// WebKit can report "running" with a stopped audio clock. Check for
+// progress, then try one suspend/resume cycle without blocking the UI.
+function resumeAudio(retried = false) {
+  if (!context || mute.checked || document.hidden) return;
+  clearTimeout(audioCheck);
+  startAudio();
+  const player = context;
+  const before = player.currentTime;
+  audioCheck = setTimeout(() => {
+    if (player !== context || document.hidden || mute.checked) return;
+    if (player.state === "running" && player.currentTime > before) {
+      needsGesture = false;
+      return;
+    }
+    if (retried) {
+      needsGesture = true;
+      return;
+    }
+    if (player.state === "running") player.suspend().catch(() => {});
+    audioCheck = setTimeout(() => resumeAudio(true), 80);
+  }, 450);
 }
-window.addEventListener("pagehide", quietAudio);
-window.addEventListener("pageshow", resumeAudio);
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) quietAudio();
-  else resumeAudio();
-});
+
+function unlockAudio() {
+  if (mute.checked || document.hidden) return;
+  if (needsGesture) {
+    needsGesture = false;
+    context?.close().catch(() => {});
+    context = music = null;
+  }
+  startAudio();
+}
 
 // On touch WebKit a direct tap on a native switch can produce a system
 // tick. Preserve the radio group's single choice and keyboard navigation.
 const heatInputs = [...document.querySelectorAll("[name=heat]")];
-const useSwitch = navigator.maxTouchPoints > 0 && "switch" in heatInputs[0];
+const useSwitch = navigator.maxTouchPoints > 0 && !navigator.vibrate && "switch" in heatInputs[0];
 function selectHeat(selected) {
   for (const input of heatInputs) {
     input.checked = input === selected;
@@ -150,7 +188,6 @@ for (const input of heatInputs) {
   let lastClick = -Infinity;
   input.addEventListener("click", () => {
     if (useSwitch) selectHeat(input);
-    else navigator.vibrate?.(10);
     lastClick = performance.now();
     celebrate();
     playClick();
@@ -181,37 +218,43 @@ const formatOdds = new Intl.NumberFormat("en-US", {
 let active;
 let blockUrl;
 
-// Two independent 96-frame loops at 30 fps. A tap can advance the coin
-// arm to its launch pose without moving either foot out of stride.
+// Walk continuously at 30 fps. The arm carries the coin until a separate
+// clock triggers a single toss, so a tap never competes with a baked-in flip.
 const mascot = get("mascot");
 const firstPose = get("first-pose");
 const poses = get("poses");
 const flip = get("flip");
 const frameMs = 1000 / 30;
 const cycleMs = 3200;
-function loop(sheet, columns, rows, cellAt) {
-  const frames = Array.from({ length: 97 }, (_, i) => {
+function animateSheet(sheet, columns, rows, cellAt, count = 96, iterations = Infinity) {
+  const frames = Array.from({ length: count + 1 }, (_, i) => {
     const cell = cellAt(i);
     const x = -(cell % columns) * 100 / columns;
     const y = -Math.floor(cell / columns) * 100 / rows;
     return { transform: `translate(${x}%, ${y}%)`, easing: "steps(1, end)" };
   });
-  return sheet.animate(frames, { duration: cycleMs, iterations: Infinity });
+  return sheet.animate(frames, { duration: count * frameMs, iterations });
 }
 
-let walk, toss, pendingFlip;
+let walk, carry, toss, nextFlip;
 let flipOnLoad = false;
+function pauseWalk() {
+  clearTimeout(nextFlip);
+  flipOnLoad = false;
+  walk?.pause();
+  carry?.pause();
+  toss?.cancel();
+  toss = null;
+}
+
 function syncWalk() {
   mascot.disabled = reducedMotion.matches || !poses.animate;
   if (document.hidden || mascot.disabled) {
-    clearTimeout(pendingFlip);
-    flipOnLoad = false;
-    walk?.pause();
-    toss?.pause();
+    pauseWalk();
     if (mascot.disabled) {
       poses.parentElement.hidden = flip.parentElement.hidden = true;
       firstPose.hidden = false;
-      if (walk) walk.currentTime = toss.currentTime = 0;
+      if (walk) walk.currentTime = carry.currentTime = 0;
     }
     return;
   }
@@ -221,42 +264,45 @@ function syncWalk() {
   firstPose.hidden = true;
   poses.parentElement.hidden = flip.parentElement.hidden = false;
   if (!walk) {
-    walk = loop(poses, 7, 6, i => {
+    walk = animateSheet(poses, 7, 6, i => {
       if (i >= 14 && i <= 16) return 24 + i - 14; // blink
       if (i >= 31 && i <= 40) return 27 + i - 31; // wink
       return i % 24;
     });
-    toss = loop(flip, 8, 9, i => i >= 14 && i <= 61 ? 24 + i - 14 : i % 24);
+    carry = animateSheet(flip, 8, 9, i => i % 24, 24);
     if (flipOnLoad) flipCoin();
-  } else {
+    else nextFlip = setTimeout(flipCoin, 23 * frameMs);
+  } else if (walk.playState === "paused") {
     walk.play();
-    toss.play();
+    carry.play();
+    nextFlip = setTimeout(flipCoin, cycleMs);
   }
 }
 
 function flipCoin() {
   if (reducedMotion.matches || document.hidden) return;
-  flipOnLoad = !toss;
-  if (!toss) return;
-  clearTimeout(pendingFlip);
-  const frame = toss.currentTime % cycleMs / frameMs;
-  if (frame >= 22 && frame < 54) {
-    // One extra toss at the catch, even if several taps arrive in midair.
-    pendingFlip = setTimeout(flipCoin, (54 - frame) * frameMs + 16);
-    return;
-  }
-  toss.currentTime = 23 * frameMs;
+  flipOnLoad = !carry;
+  if (!carry) return;
+  clearTimeout(nextFlip);
+  nextFlip = setTimeout(flipCoin, cycleMs);
+  // A tap in flight resets the clock without interrupting the catch.
+  if (toss && toss.currentTime < 31 * frameMs) return;
+  toss?.cancel();
+  // Frames 23–61 occupy cells 33–71. Match the underlying arm at handoff.
+  carry.currentTime = 23 * frameMs;
+  toss = animateSheet(flip, 8, 9, i => 33 + i, 38, 1);
+  toss.onfinish = () => { toss = null; };
 }
-mascot.addEventListener("pointerdown", event => {
+function onMascotPress(event) {
   if (event.isPrimary && event.button === 0) flipCoin();
-});
+}
+mascot.addEventListener("pointerdown", onMascotPress);
 mascot.addEventListener("click", event => {
   if (event.detail === 0) flipCoin(); // keyboard or assistive activation
 });
 poses.addEventListener("load", syncWalk);
 flip.addEventListener("load", syncWalk);
 reducedMotion.addEventListener("change", syncWalk);
-window.addEventListener("pageshow", syncWalk);
 syncWalk();
 
 function displayTime(ms) {
@@ -411,6 +457,7 @@ shortcut.onclick = () => {
 };
 addressInput.oninput = syncRecipient;
 get("confirm").onclose = () => {
+  if (suspendedDialog === get("confirm") || get("confirm").open) return;
   get("payout").reset();
   ownAddress = "";
   addressInput.readOnly = false;
@@ -433,19 +480,45 @@ for (const close of document.querySelectorAll(".close")) {
   close.onclick = () => close.closest("dialog").close();
 }
 
+let suspendedDialog, dialogScroll;
+let pagePaused = false;
 function stopHidden() {
-  clearTimeout(pendingFlip);
-  flipOnLoad = false;
-  walk?.pause();
-  toss?.pause();
+  if (pagePaused) return;
+  pagePaused = true;
+  pressed = null;
+  pauseWalk();
   active?.stop("Stopped when you left the page.");
+  // Release the modal backdrop and inert background before page suspension.
+  const dialog = document.querySelector("dialog[open]");
+  if (dialog) {
+    suspendedDialog = dialog;
+    dialogScroll = dialog.scrollTop;
+    dialog.close();
+  }
+  quietAudio();
+}
+function restorePage() {
+  if (document.hidden) return;
+  pagePaused = false;
+  if (suspendedDialog) {
+    const dialog = suspendedDialog;
+    suspendedDialog = null;
+    if (dialog === get("options")) get("work-settings").hidden = Boolean(active);
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = dialogScroll;
+  }
+  syncWalk();
+  resumeAudio();
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopHidden();
-  else syncWalk();
+  else restorePage();
 });
 document.addEventListener("freeze", stopHidden);
+document.addEventListener("resume", restorePage);
 window.addEventListener("pagehide", stopHidden);
+window.addEventListener("pageshow", restorePage);
+window.addEventListener("focus", restorePage);
 window.addEventListener("offline", () => {
   if (active && !active.demo) active.stop("Stopped because the connection went offline.");
 });
@@ -458,3 +531,63 @@ if (window.top === window && window.isSecureContext && window.Worker && window.W
   get("unsupported").hidden = false;
   get("unsupported").textContent = "Open this site directly in a recent browser over HTTPS or localhost.";
 }
+
+// Prefer a short device vibration where available. Some browsers only
+// allow the first one after pointerup, so retry on click if needed.
+function vibrate(ms) {
+  try { return navigator.vibrate?.(ms) === true; }
+  catch { return false; }
+}
+
+const tapSelector = "button:enabled, a[href], input[type=checkbox]:enabled, input[type=radio]:enabled";
+let pressed;
+document.addEventListener("pointerdown", event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  const control = event.target.closest(tapSelector);
+  pressed = control && vibrate(10) ? control : null;
+}, true);
+document.addEventListener("pointercancel", () => { pressed = null; }, true);
+document.addEventListener("click", event => {
+  const control = event.target.closest(tapSelector);
+  if (control && (event.detail === 0 || control !== pressed)) vibrate(10);
+  pressed = null;
+}, true);
+
+const duration = get("duration");
+let lastStep = duration.value;
+duration.addEventListener("input", () => {
+  if (duration.value !== lastStep) vibrate(6);
+  lastStep = duration.value;
+});
+window.addEventListener("pageshow", () => { lastStep = duration.value; });
+
+// On iPhone the native switch itself needs the touch. Keep the real
+// button for keyboard use, accessible names, form validation and focus.
+function installSwitchTargets() {
+  for (const control of document.querySelectorAll("button, #solution a")) {
+    const shell = document.createElement("span");
+    shell.className = "tap-target";
+    const tick = document.createElement("input");
+    tick.type = "checkbox";
+    tick.switch = true;
+    tick.tabIndex = -1;
+    tick.setAttribute("aria-hidden", "true");
+    tick.setAttribute("autocomplete", "off");
+    control.before(shell);
+    shell.append(control, tick);
+    tick.onclick = () => {
+      if (control === mascot) return; // The toss starts on pointerdown.
+      control.click();
+    };
+    if (control === mascot) tick.onpointerdown = onMascotPress;
+  }
+  for (const input of document.querySelectorAll(".toggle input")) {
+    input.switch = true;
+    const knob = document.createElement("span");
+    knob.className = "knob";
+    knob.setAttribute("aria-hidden", "true");
+    input.after(knob);
+  }
+}
+
+if (useSwitch) installSwitchTargets();

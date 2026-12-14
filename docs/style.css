@@ -50,8 +50,8 @@ body::after { margin-bottom: env(safe-area-inset-bottom); }
     overscroll-behavior: none;
   }
   body {
-    position: fixed;
-    inset: 0;
+    height: 100vh;
+    height: 100dvh;
     min-height: 0;
     overflow: hidden auto;
     overscroll-behavior: none;
@@ -91,7 +91,7 @@ html:not(.pointer) :focus-visible:not(#headline), html:not(.pointer) .levels inp
   outline-offset: 4px;
 }
 #address:focus { border-color: var(--rust); box-shadow: inset 0 0 0 1px var(--rust); }
-header { text-align: center; container-type: inline-size; }
+header { --mascot-width: min(67%, 41vh); text-align: center; container-type: inline-size; }
 h1 {
   color: var(--red);
   font: 400 15.5cqw/1.12 var(--display);
@@ -133,7 +133,7 @@ h1 {
   position: relative;
   display: block;
   margin: 5cqw auto 0;
-  width: min(67%, 41vh);
+  width: var(--mascot-width);
   aspect-ratio: 1;
   box-sizing: content-box;
   padding-bottom: 3.9cqw;
@@ -342,7 +342,7 @@ input[type=range]::-moz-range-thumb {
   border-radius: 50%;
 }
 .primary {
-  min-height: 60px;
+  min-height: var(--button-height, 60px);
   padding: 8px 12px;
   display: flex;
   justify-content: center;
@@ -359,7 +359,7 @@ input[type=range]::-moz-range-thumb {
   letter-spacing: -.035em;
 }
 .primary:enabled:active { box-shadow: 0 1px var(--ink); transform: translateY(3px) scale(.98); }
-.text-link, footer a, footer button, dialog a, #solution a {
+.text-link, footer button, dialog a, #solution a {
   font-size: 15px;
   font-weight: 720;
   min-height: 44px;
@@ -372,18 +372,12 @@ footer {
   gap: 20px;
   padding: 18px 0 clamp(16px, 4vh, 48px);
 }
-footer a, footer button {
-  text-decoration: none;
+footer button {
   display: flex;
   align-items: center;
   gap: 7px;
 }
-footer a span { font-size: 1.2em; }
 #settings svg { color: var(--rust); }
-@media (max-width: 370px) {
-  footer { gap: 12px; }
-  footer a, footer button { gap: 4px; font-size: 14px; }
-}
 .help-link span {
   display: inline-grid;
   place-items: center;
@@ -398,7 +392,7 @@ footer a span { font-size: 1.2em; }
 @media (hover:hover) {
   .primary:enabled:hover { background: #ac2615; }
   .levels label:hover span { border-color: var(--ink); }
-  .text-link:hover, footer a:hover, footer button:hover { color: var(--rust); }
+  .text-link:hover, footer button:hover { color: var(--rust); }
 }
 
 dialog {
@@ -427,7 +421,7 @@ dialog p { margin-top: 8px; text-wrap: pretty; }
   padding-top: 16px;
   cursor: pointer;
 }
-.toggle input {
+.toggle input, .toggle .knob {
   grid-area: 1 / 2 / 3;
   appearance: none;
   margin: 0;
@@ -438,7 +432,7 @@ dialog p { margin-top: 8px; text-wrap: pretty; }
   background: #ecdcc3;
   cursor: pointer;
 }
-.toggle input::before {
+.toggle input::before, .toggle .knob::before {
   content: "";
   display: block;
   width: 19px;
@@ -447,9 +441,9 @@ dialog p { margin-top: 8px; text-wrap: pretty; }
   border-radius: 50%;
   background: var(--ink);
 }
-.toggle input:checked { background: var(--gold); }
-.toggle input:checked::before { transform: translateX(20px); }
-.toggle input:disabled { opacity: .45; cursor: not-allowed; }
+.toggle input:checked, .toggle input:checked + .knob { background: var(--gold); }
+.toggle input:checked::before, .toggle input:checked + .knob::before { transform: translateX(20px); }
+.toggle input:disabled, .toggle input:disabled + .knob { opacity: .45; cursor: not-allowed; }
 #done { margin-top: 19px; }
 .close {
   position: absolute;
@@ -536,7 +530,8 @@ dd { font-weight: 800; }
     padding: clamp(14px, 2svh, 32px) 20px 0;
   }
   header, .ticket { width: 100%; }
-  .mascot { margin-top: 9px; width: clamp(114px, 100svh - 667px, 232px); }
+  header { --mascot-width: clamp(114px, 100svh - 667px, 232px); }
+  .mascot { margin-top: 9px; }
   .mascot { padding-bottom: calc(8px + .9cqw); }
   .motto { font-size: max(3.2cqw, 11px); width: 85%; }
   .ticket { padding: 22px 20px 8px; border-radius: 21px; box-shadow: 4px 5px var(--ink); }
@@ -551,7 +546,8 @@ dd { font-weight: 800; }
   legend { margin-bottom: 7px; }
   .levels span { height: 70px; gap: 1px; }
   .timer { margin: 10px 0 12px; column-gap: 8px; }
-  .primary { min-height: 54px; font-size: 19px; }
+  :root { --button-height: 54px; }
+  .primary { font-size: 19px; }
   .text-link { margin-top: 7px; }
   footer { padding: 10px 0 5px; }
   dialog { padding: 24px 20px; }
@@ -569,7 +565,8 @@ dd { font-weight: 800; }
 @media (max-width: 820px) and (max-height: 773px) {
   main { gap: 9px; padding-top: 12px; }
   header { max-width: 300px; }
-  .mascot { width: clamp(84px, 100svh - 570px, 176px); margin-top: 6px; }
+  header { --mascot-width: clamp(84px, 100svh - 570px, 176px); }
+  .mascot { margin-top: 6px; }
   .ticket { padding-top: 14px; padding-bottom: 4px; }
   .levels span { height: 61px; gap: 0; font-size: 14px; }
   .levels img { width: 34px; height: 28px; }
@@ -588,16 +585,60 @@ dd { font-weight: 800; }
   main { padding-top: 8px; gap: 6px; }
   header { max-width: clamp(216px, 100svh - 352px, 280px); }
   .motto { width: 100%; white-space: nowrap; font-size: 10px; }
-  .mascot { width: clamp(70px, 100svh - 498px, 100px); margin-top: 3px; }
+  header { --mascot-width: clamp(70px, 100svh - 498px, 100px); }
+  .mascot { margin-top: 3px; }
   .ticket { padding: 11px 13px 3px; }
   .rule { padding-top: 7px; margin-top: 8px; }
   .timer { margin: 4px 0 6px; }
   dl div { font-size: 13px; }
   #counter { font-size: 40px; }
   #status { font-size: 15px; }
-  .primary { min-height: 48px; }
+  :root { --button-height: 48px; }
   .text-link { margin-top: 3px; }
   footer { padding: 5px 0 0; }
+}
+/* Direct-touch switches on WebKit share the visible controls' bounds. */
+.tap-target {
+  position: relative;
+  display: inline-grid;
+  vertical-align: middle;
+}
+.tap-target:has(> .primary), .tap-target:has(> .mascot) { display: grid; }
+.tap-target:has(> #action) { margin-top: auto; }
+.tap-target:has(> .close) { position: absolute; right: 12px; top: 12px; }
+.tap-target > .close { position: static; }
+.tap-target > :first-child, .tap-target > input { grid-area: 1 / 1; }
+.tap-target > input, .toggle input[switch] {
+  appearance: auto;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  z-index: 1;
+}
+.tap-target > input {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+}
+.tap-target > :disabled + input { display: none; }
+.tap-target > .primary + input { height: var(--button-height, 60px); border-radius: 100px; }
+.tap-target > .text-link + input { height: 44px; }
+.tap-target > .mascot + input {
+  width: var(--mascot-width);
+  margin-inline: auto;
+  height: 96%;
+  border-radius: 25%;
+}
+.tap-target:active > .primary:enabled { box-shadow: 0 1px var(--ink); transform: translateY(3px) scale(.98); }
+.toggle:has(input[switch]) { position: relative; }
+.toggle input[switch] { position: absolute; inset: 0; width: 100%; height: 100%; grid-area: auto; }
+.toggle input[switch]::before { content: none; }
+html:not(.pointer) .toggle input[switch]:focus-visible + .knob {
+  outline: 3px solid var(--rust);
+  outline-offset: 4px;
 }
 @media (prefers-reduced-motion:reduce) {
   button, .levels span { transition: none; }
