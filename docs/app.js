@@ -1,6 +1,6 @@
 import { payoutScript } from "./address.js";
 import { rpc } from "./bitcoin.js";
-import { Session } from "./session.js?v=6b281c1d59";
+import { Session } from "./session.js?v=0566596208";
 
 const get = id => document.getElementById(id);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -111,14 +111,15 @@ async function suspendAudio() {
 
 function quietAudio() {
   clearTimeout(audioCheck);
-  clearTimeout(suspendTimer);
   clickSound.pause();
+  if (audioPaused) return;
   audioPaused = true;
-  // Leave silent samples in the output queue before releasing playback on iOS.
-  // A hidden page may freeze before a timer runs, so suspend it immediately.
-  if (!document.hidden && !pagePaused && musicGain && context.state === "running") {
-    fadeMusic(0, 0.045);
-    suspendTimer = setTimeout(suspendAudio, 120);
+  // Schedule silence on the audio clock even if iOS freezes page timers.
+  // Only the later suspension and session release need a JS timer.
+  if (musicGain && context.state === "running") {
+    const leaving = !mute.checked;
+    fadeMusic(0, leaving ? 0.018 : 0.045);
+    suspendTimer = setTimeout(suspendAudio, leaving ? 80 : 120);
   } else {
     fadeMusic(0, 0);
     suspendAudio();
@@ -503,12 +504,29 @@ get("help").onclick = () => get("info").showModal();
 for (const close of document.querySelectorAll(".close")) {
   close.onclick = () => close.closest("dialog").close();
 }
+for (const dialog of [get("options"), get("info")]) {
+  // Backdrop taps target the dialog itself, as do taps on its padding.
+  const outside = event => {
+    const rect = dialog.getBoundingClientRect();
+    return event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right ||
+      event.clientY < rect.top || event.clientY > rect.bottom);
+  };
+  let startedOutside = false;
+  dialog.addEventListener("pointerdown", event => {
+    startedOutside = event.isPrimary && event.button === 0 && outside(event);
+  });
+  dialog.addEventListener("click", event => {
+    if (startedOutside && outside(event)) dialog.close();
+    startedOutside = false;
+  });
+}
 
 let suspendedDialog, dialogScroll;
 let pagePaused = false;
 function stopHidden() {
   if (pagePaused) return;
   pagePaused = true;
+  quietAudio();
   pressed = null;
   pauseWalk();
   active?.stop("Stopped when you left the page.");
@@ -519,7 +537,6 @@ function stopHidden() {
     dialogScroll = dialog.scrollTop;
     dialog.close();
   }
-  quietAudio();
 }
 function restorePage() {
   if (document.hidden) return;
@@ -542,6 +559,9 @@ document.addEventListener("freeze", stopHidden);
 document.addEventListener("resume", restorePage);
 window.addEventListener("pagehide", stopHidden);
 window.addEventListener("pageshow", restorePage);
+// On phones, a swipe away can blur the window before visibility changes.
+// Fade early without stopping work unless the page actually becomes hidden.
+if (navigator.maxTouchPoints) window.addEventListener("blur", quietAudio);
 window.addEventListener("focus", restorePage);
 window.addEventListener("offline", () => {
   if (active && !active.demo) active.stop("Stopped because the connection went offline.");
@@ -575,6 +595,9 @@ document.addEventListener("click", event => {
   const control = event.target.closest(tapSelector);
   if (control && (event.detail === 0 || control !== pressed)) vibrate(10);
   pressed = null;
+  // WebKit's haptic switches forward clicks to their buttons except for
+  // the mascot. Warmth choices handle their own keyboard and tap feedback.
+  if (control?.matches("button, a, .toggle input, #mascot + input")) playClick();
 }, true);
 
 const duration = get("duration");

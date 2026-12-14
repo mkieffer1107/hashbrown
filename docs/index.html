@@ -27,7 +27,7 @@
   <link rel="icon" href="assets/icon.png">
   <link rel="preload" href="assets/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css?v=164cff68c5">
-  <script type="module" src="app.js?v=d0e6245c40"></script>
+  <script type="module" src="app.js?v=48ecc88c02"></script>
 </head>
 <body>
   <main>
@@ -109,11 +109,11 @@
       <button type="button" class="close" aria-label="Close">×</button>
     </div>
     <div id="work-settings">
-      <p>The demo always uses one CPU thread.</p>
+      <p>The demo always uses four CPU threads.</p>
       <div class="threads rule">
         <label for="threads">CPU threads</label>
-        <output for="threads" id="threads-value">1</output>
-        <input type="range" id="threads" min="1" max="8" step="1" value="1" aria-describedby="cpu-hint">
+        <output for="threads" id="threads-value">4</output>
+        <input type="range" id="threads" min="1" max="8" step="1" value="4" aria-describedby="cpu-hint">
         <div class="scale" aria-hidden="true">
           <span>1</span><span>2</span><span>3</span><span>4</span>
           <span>5</span><span>6</span><span>7</span><span>8</span>

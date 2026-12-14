@@ -1,6 +1,7 @@
 import { fetchTip, genesis, makeJob, verify } from "./bitcoin.js";
 
 const demoCount = 10000;
+const defaultThreads = 4;
 const sliceMs = 50;
 
 const threadLimit = 8;
@@ -16,12 +17,12 @@ export function partition(index, total) {
 // Only the visible page can request a slice. Each worker waits for the next
 // request, and the page waits for every result before issuing another batch.
 export class Session {
-  constructor({ script, seconds, budget, threads = 1, gpu = false, awake = false, update, finish }) {
+  constructor({ script, seconds, budget, threads = defaultThreads, gpu = false, awake = false, update, finish }) {
     this.script = script;
     this.demo = !script;
     this.duration = this.demo ? 5000 : Math.min(seconds, 20 * 60) * 1000;
     this.budget = Math.min(budget, 24);
-    this.threads = this.demo ? 1 : Math.max(1, Math.min(threadLimit, Math.trunc(threads) || 1));
+    this.threads = this.demo ? defaultThreads : Math.max(1, Math.min(threadLimit, Math.trunc(threads) || 1));
     this.gpu = !this.demo && gpu;
     this.awake = !this.demo && awake;
     this.screen = "Requesting screen wake";
@@ -85,7 +86,11 @@ export class Session {
   async newJob() {
     if (this.demo) {
       this.job = genesis;
-      this.lanes[0].start = genesis.nonce - demoCount + 1;
+      const first = genesis.nonce - demoCount + 1;
+      this.lanes.forEach((lane, i) => {
+        lane.first = lane.start = first + Math.floor(i * demoCount / this.lanes.length);
+        lane.end = first + Math.floor((i + 1) * demoCount / this.lanes.length);
+      });
       return;
     }
     const signal = this.controller.signal;
@@ -122,7 +127,8 @@ export class Session {
       if (!this.demo) this.chance += result.count * this.chancePerHash;
       if (result.hash && result.hash <= this.job.target) this.candidate = result;
       if (this.pending) return;
-      if (this.candidate) {
+      // A slower demo worker may still need to finish its part of the replay.
+      if (this.candidate && (!this.demo || this.count === demoCount)) {
         const solution = await verify(this.job, this.candidate.nonce);
         if (solution.hash !== this.candidate.hash || (this.demo && solution.hash !== genesis.hash)) {
           throw new Error("Hash verification failed.");
@@ -166,7 +172,9 @@ export class Session {
         header: this.job.header,
         start: lane.start,
         budget: this.demo ? 5 : this.budget,
-        limit: this.demo ? Math.ceil(progress * demoCount) - this.count : Math.min(cap, lane.end - lane.start),
+        limit: this.demo
+          ? lane.first + Math.floor(progress * (lane.end - lane.first)) - lane.start
+          : Math.min(cap, lane.end - lane.start),
         deadline: this.deadline + (this.demo ? 2000 : 0),
       });
     }

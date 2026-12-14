@@ -20,7 +20,7 @@ Tap the mascot to flip the coin. Each tap restarts the 3.2-second wait for the n
 
 The ragtime track loops after the first interaction. **Settings → Mute audio** silences both music and clicks on this device. Haptics depend on browser and device support. On browsers with vibration support, each Auto-stop step gives a short, silent tick.
 
-The default is one CPU thread. Open **Settings** to select 1–8 threads, add a WebGPU batch or request that the screen stay awake. GPU and screen wake start off. The browser may deny or release the screen lock. The demo always stays on one CPU thread with both options off.
+Mining defaults to four CPU threads. Open **Settings** to select 1–8 threads, add a WebGPU batch or request that the screen stay awake. GPU and screen wake start off. The browser may deny or release the screen lock. The demo always splits its 10,000 guesses across four CPU threads with both options off.
 
 Light, Golden and Crispy allocate roughly 5, 12 or 24 milliseconds per CPU thread per 50 ms interval. Optional GPU batches try up to 1,024, 4,096 or 8,192 additional nonces per interval. Workers have separate nonce ranges. The page waits for all workers before requesting more work. Each GPU session checks a historical test vector first and stops on failure.
 

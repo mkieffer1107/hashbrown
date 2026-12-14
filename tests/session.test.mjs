@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Session, partition } from "../docs/session.js";
+import { genesis } from "../docs/bitcoin.js";
 
 const defaults = { seconds: 60, budget: 12, update() {}, finish() {} };
 
@@ -12,12 +13,43 @@ test("auto-stop supports up to 20 minutes without extending the demo", () => {
   assert.equal(new Session({ ...defaults, seconds: 1200 }).duration, 5000);
 });
 
-test("a replay ignores solo mining settings", () => {
+test("mining starts with four threads and respects the user's choice", () => {
+  assert.equal(new Session({ ...defaults, script: "mock" }).threads, 4);
+  assert.equal(new Session({ ...defaults, script: "mock", threads: 1 }).threads, 1);
+});
+
+test("a replay always uses four CPU threads and ignores solo mining settings", () => {
   const replay = new Session({ ...defaults, threads: 2, gpu: true, awake: true });
-  assert.equal(replay.threads, 1);
+  assert.equal(replay.threads, 4);
   assert.equal(replay.duration, 5000);
   assert.equal(replay.gpu, false);
   assert.equal(replay.awake, false);
+});
+
+test("four demo workers cover exactly 10,000 guesses even if one finishes late", async t => {
+  globalThis.document = { hidden: false };
+  t.after(() => { delete globalThis.document; });
+  let finished;
+  const replay = new Session({ ...defaults, finish(run, message, solution) { finished = solution; } });
+  const requests = [];
+  replay.lanes = Array.from({ length: replay.threads }, () => ({
+    worker: { postMessage(msg) { requests.push(msg); }, terminate() {} },
+  }));
+  await replay.newJob();
+  replay.started = performance.now() - replay.duration;
+  replay.deadline = Date.now();
+  replay.next();
+  assert.deepEqual(requests.map(r => r.limit), [2500, 2500, 2500, 2500]);
+  assert.deepEqual(requests.map(r => r.start), [9999, 7499, 4999, 2499].map(n => genesis.nonce - n));
+  await replay.receive({ count: 2500, hash: genesis.hash, nonce: genesis.nonce }, replay.lanes[3]);
+  for (const i of [0, 1, 2]) await replay.receive({ count: i === 0 ? 2497 : 2500 }, replay.lanes[i]);
+  clearTimeout(replay.timer);
+  assert.equal(finished, undefined);
+  replay.next();
+  assert.deepEqual(requests.slice(4).map(r => r.limit), [3, 0, 0, 0]);
+  for (const [i, lane] of replay.lanes.entries()) await replay.receive({ count: requests[i + 4].limit }, lane);
+  assert.equal(replay.count, 10000);
+  assert.equal(finished.hash, genesis.hash);
 });
 
 test("CPU and GPU lanes cover the nonce space without overlaps", () => {
