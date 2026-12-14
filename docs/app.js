@@ -39,6 +39,7 @@ syncSliders();
 
 const mute = get("mute");
 try { mute.checked = localStorage.getItem("hashbrown-muted") === "true"; } catch {}
+const musicLevel = 0.16;
 const clickSound = new Audio("assets/click.wav");
 const coinSound = new Audio("assets/coin-flip.wav?v=2");
 let context, music, musicGain, priorSession, audioCheck, suspendTimer;
@@ -69,7 +70,7 @@ async function loadMusic(player) {
   musicGain.value = 0;
   source.connect(volume).connect(player.destination);
   source.start();
-  if (!audioPaused) fadeMusic(0.36, 0.14);
+  if (!audioPaused) fadeMusic(musicLevel, 0.14);
   return source;
 }
 
@@ -125,7 +126,7 @@ function startAudio() {
     }
     const player = context;
     if (audioPaused || player.state !== "running") player.resume().catch(() => {});
-    if (audioPaused) fadeMusic(0.36, 0.14);
+    if (audioPaused) fadeMusic(musicLevel, 0.14);
     audioPaused = false;
     startSizzle(active);
     music ??= loadMusic(player).catch(() => {
