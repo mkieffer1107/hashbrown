@@ -459,7 +459,7 @@ function begin(script) {
   get("setup").inert = true;
   get("session").hidden = false;
   get("solution").hidden = true;
-  get("headline").textContent = script ? "Now cooking" : "Demo run";
+  get("headline").textContent = script ? "Mega cooking" : "Demo run";
   get("status").textContent = script ? "Getting the latest Bitcoin block…" : "Replaying Bitcoin’s first block";
   get("counter-label").textContent = "Time left";
   get("note").textContent = script ? "Stop if your device feels hot." : "10,000 hashes · No payout";
