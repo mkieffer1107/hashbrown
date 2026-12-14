@@ -3,6 +3,7 @@ import { fetchTip, genesis, makeJob, verify } from "./bitcoin.js";
 const demoCount = 10000;
 const defaultThreads = 4;
 const sliceMs = 50;
+export const crispyBudget = 35;
 
 const threadLimit = 8;
 // Split the nonce space once per header. Workers can process unequal batch
@@ -21,7 +22,7 @@ export class Session {
     this.script = script;
     this.demo = !script;
     this.duration = this.demo ? 5000 : Math.min(seconds, 20 * 60) * 1000;
-    this.budget = Math.min(budget, 35);
+    this.budget = Math.min(budget, crispyBudget);
     this.threads = this.demo ? defaultThreads : Math.max(1, Math.min(threadLimit, Math.trunc(threads) || 1));
     this.gpu = !this.demo && gpu;
     this.awake = !this.demo && awake;
@@ -147,6 +148,9 @@ export class Session {
         this.update(this);
         this.lastDraw = this.elapsed;
       }
+      // Each batch already yields to asynchronous worker messages. Crispy
+      // can recheck visibility and the deadline without an extra timer.
+      if (!this.demo && this.budget === crispyBudget) return this.next();
       this.timer = setTimeout(() => this.next(), Math.max(0, this.due - performance.now()));
     } catch (error) {
       const message = error instanceof TypeError || error.name === "TimeoutError"

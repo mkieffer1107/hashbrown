@@ -1,6 +1,6 @@
 import { payoutScript } from "./address.js";
 import { rpc } from "./bitcoin.js";
-import { Session } from "./session.js?v=3b36bb1709";
+import { Session, crispyBudget } from "./session.js?v=541e508f9f";
 
 const get = id => document.getElementById(id);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -180,6 +180,7 @@ function unlockAudio() {
 // On touch WebKit a direct tap on a native switch can produce a system
 // tick. Preserve the radio group's single choice and keyboard navigation.
 const heatInputs = [...document.querySelectorAll("[name=heat]")];
+const selectedBudget = () => Number(heatInputs.find(input => input.checked).value);
 const useSwitch = navigator.maxTouchPoints > 0 && !navigator.vibrate && "switch" in heatInputs[0];
 function selectHeat(selected) {
   for (const input of heatInputs) {
@@ -424,7 +425,7 @@ function begin(script) {
     threads: threads(),
     gpu: get("gpu").checked,
     awake: get("awake").checked,
-    budget: Number(document.querySelector("[name=heat]:checked").value),
+    budget: selectedBudget(),
     update: draw,
     finish,
   });
@@ -436,6 +437,9 @@ function begin(script) {
 
 get("configure").onclick = () => {
   get("error").hidden = true;
+  get("confirm").querySelector(".caution").textContent = selectedBudget() === crispyBudget
+    ? "Crispy runs at full speed and drains battery fast. Stop if hot."
+    : "Mining drains your battery. Stop if your device feels hot.";
   get("confirm").showModal();
 };
 

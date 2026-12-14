@@ -24,6 +24,45 @@ test("warmth presets raise CPU time while keeping GPU batches bounded", t => {
   }
 });
 
+test("only foreground Crispy mining dispatches the next batch immediately", async t => {
+  globalThis.document = { hidden: false };
+  t.after(() => { delete globalThis.document; });
+  for (const [budget, script, immediate, hide] of [
+    [8, "mock", false], [18, "mock", false], [35, null, false],
+    [35, "mock", true, false], [35, "mock", true, true],
+  ]) {
+    document.hidden = false;
+    const run = new Session({ ...defaults, budget, script, threads: 2 });
+    t.after(() => run.stop("cleanup"));
+    const sent = [];
+    run.lanes = Array.from({ length: run.threads }, (_, i) => ({
+      ...partition(i, run.threads),
+      worker: { postMessage: msg => sent.push(msg), terminate() {} },
+    }));
+    if (run.demo) await run.newJob();
+    else run.job = genesis;
+    run.started = performance.now();
+    run.refreshAt = run.deadline = Date.now() + 10000;
+    run.chancePerHash = 0;
+    run.next();
+    for (const lane of run.lanes) {
+      assert.equal(sent.length, run.threads);
+      await run.receive({ count: 1 }, lane);
+    }
+    assert.equal(sent.length, run.threads * (immediate ? 2 : 1));
+    assert.equal(Boolean(run.timer), !immediate);
+    if (immediate) {
+      assert.equal(sent[2].start, sent[0].start + 1);
+      if (hide) document.hidden = true;
+      else run.deadline = Date.now();
+      for (const lane of run.lanes) await run.receive({ count: 1 }, lane);
+      assert.ok(run.controller.signal.aborted);
+      assert.equal(sent.length, 4);
+    }
+    run.stop("Stopped");
+  }
+});
+
 test("auto-stop supports up to 20 minutes without extending the demo", () => {
   for (const seconds of [30, 60, 330, 1170, 1200, 1230]) {
     const run = new Session({ ...defaults, script: "mock", seconds });
