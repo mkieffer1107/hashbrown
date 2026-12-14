@@ -3,6 +3,7 @@ import { rpc } from "./bitcoin.js";
 import { Session } from "./session.js";
 
 const get = id => document.getElementById(id);
+const selectedSeconds = () => Number(document.querySelector("[name=duration]:checked").value);
 const formatter = new Intl.NumberFormat("en-US");
 const formatOdds = new Intl.NumberFormat("en-US", {
   notation: "compact", compactDisplay: "long", maximumSignificantDigits: 3,
@@ -86,7 +87,7 @@ function begin(script) {
   document.body.classList.add("cooking");
   active = new Session({
     script,
-    seconds: Number(get("duration").value),
+    seconds: selectedSeconds(),
     budget: Number(document.querySelector("[name=heat]:checked").value),
     update: draw,
     finish,
@@ -97,7 +98,7 @@ function begin(script) {
 }
 
 get("configure").onclick = () => {
-  const minutes = Number(get("duration").value) / 60;
+  const minutes = selectedSeconds() / 60;
   const percent = Number(document.querySelector("[name=heat]:checked").value) * 2;
   get("terms").textContent = "Mine Bitcoin for up to " + minutes + (minutes === 1 ? " minute" : " minutes") +
     " at about " + percent + "% of one CPU core. The chance of a payout is vanishingly small.";

@@ -39,14 +39,14 @@
             </label>
           </div>
         </fieldset>
-        <label class="timer">
-          <span>Auto-stop</span>
-          <select id="duration">
-            <option value="60">1 minute</option>
-            <option value="180">3 minutes</option>
-            <option value="300">5 minutes</option>
-          </select>
-        </label>
+        <div class="timer" role="radiogroup" aria-labelledby="timer-label">
+          <span id="timer-label">Auto-stop</span>
+          <div class="levels">
+            <label><input type="radio" name="duration" value="60" checked><span>1 min</span></label>
+            <label><input type="radio" name="duration" value="180"><span>3 min</span></label>
+            <label><input type="radio" name="duration" value="300"><span>5 min</span></label>
+          </div>
+        </div>
         <button type="button" id="configure" class="primary" disabled>
           <i class="steam three" aria-hidden="true"></i>Start warming
         </button>

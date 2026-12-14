@@ -4,7 +4,7 @@
 
 **Proof of Warmth** · A tiny, opt-in Bitcoin solo miner that doubles as a hand warmer.
 
-[Open Hash Brown](https://mkieffer1107.github.io/hashbrown/)
+[Open Hash Brown](https://hashbrown.wtf/)
 
 **Try a 5-second demo** replays 10,000 hashes ending at the winning nonce of Bitcoin’s genesis block. It works without a wallet or Bitcoin network requests. The replay has no payout.
 
