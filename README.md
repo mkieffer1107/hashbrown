@@ -1,0 +1,44 @@
+# Hash Brown
+
+<img src="docs/assets/hash-brown.webp" alt="Hash Brown carrying a Bitcoin" width="160" align="right">
+
+**Proof of Warmth** · A tiny, opt-in Bitcoin solo miner that doubles as a hand warmer.
+
+[Open Hash Brown](https://mkieffer1107.github.io/hashbrown/)
+
+**Try a 5-second demo** replays 10,000 hashes ending at the winning nonce of Bitcoin’s genesis block. It works without a wallet or Bitcoin network requests. The replay has no payout.
+
+**Start warming** opens a confirmation screen. Enter your own public Bitcoin receiving address and choose **Start mining** to try for a real block. Never enter a private key or recovery phrase. At one million hashes per second and difficulty 135 trillion, a minute gives you about a 1 in 10 quadrillion chance of finding a block. Expect zero earnings.
+
+## Heat and controls
+
+One foreground worker hashes in short bursts. Light, Golden and Crispy allocate roughly 5, 12 or 24 milliseconds of each 50 ms interval on one CPU core. Actual warmth and throughput depend on the device. Sessions default to one minute and end after at most five minutes. Stop, hiding the tab, navigating away or losing connectivity ends the run. A Web Lock allows one session per browser storage partition.
+
+Heat drains the battery and can shorten its life. The site cannot measure phone temperature. Keep the device uncovered and stop if it feels hot.
+
+## Where the work happens
+
+The `docs/` directory is a static site. All hashing runs on the visitor’s device. GitHub Pages serves the files. No pool, accounts, private keys, analytics, hosted compute or build workflow are required.
+
+- The browser checks the mainnet tip with [PublicNode](https://bitcoin.publicnode.com/) at the start and roughly every 15 seconds. It pauses work for refreshes and stops on a failed refresh. A new block can make the preceding guesses stale.
+- The browser verifies the receiving address checksum and builds a coinbase-only block locally. The single output pays the full subsidy to the supplied address. Supported addresses include native SegWit, Taproot, P2PKH and P2SH. There are no transaction fees in the block.
+- A WebAssembly worker scans nonces using double SHA-256. Web Crypto independently checks any potential solution. Only a verified solution triggers [submitblock](https://developer.bitcoin.org/reference/rpc/submitblock.html) via PublicNode, making the payout script public. Public RPC availability and block propagation are best effort. The result screen also offers the raw block hex for manual submission.
+- A node accepting a block does not guarantee a reward. The block must stay on the active chain, and coinbase rewards have a 100-block maturity period.
+
+## Run locally
+
+Use a modern browser with WebAssembly, module workers and Web Locks. Serve the included files from localhost or HTTPS.
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1 --directory docs
+```
+
+Visit [localhost:8080](http://localhost:8080). To host elsewhere, serve the contents of `docs/` as static files with relative paths intact.
+
+## Verify or rebuild
+
+`make test` uses Node.js 22.7+ and the bundled WebAssembly. Tests are offline and bounded. They cover the genesis hash, high nonces, address checksums, difficulty adjustments, coinbase construction and block serialization.
+
+`make -B` rebuilds `docs/engine.wasm` from `src/sha256.c`. Use Clang with the wasm32 target and wasm-ld. Set `CC` on the make command line if needed.
+
+Caprasimo and DM Sans ship under the SIL Open Font License. Their licenses are in [docs/assets](docs/assets/).

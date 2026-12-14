@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff1d2">
+  <meta name="description" content="A tiny Bitcoin solo miner that doubles as a hand warmer. Bring your own potato.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://bitcoin-rpc.publicnode.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Hash Brown · Proof of Warmth</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="preload" href="assets/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Hash Brown</h1>
+      <p class="motto"><span>Proof of Warmth</span></p>
+      <div class="mascot">
+        <img src="assets/hash-brown.webp" width="800" height="800" alt="A smiling hash brown in red sneakers serving up a Bitcoin">
+      </div>
+    </header>
+
+    <section class="ticket" aria-label="Hash Brown hand warmer">
+      <div id="setup">
+        <h2>Warm your hands.<br><em>Mine Bitcoin.</em></h2>
+        <fieldset class="rule">
+          <legend>Warmth</legend>
+          <div class="levels">
+            <label><input type="radio" name="heat" value="5">
+              <span><i class="steam" aria-hidden="true"></i>Light</span>
+            </label>
+            <label><input type="radio" name="heat" value="12" checked>
+              <span><i class="steam two" aria-hidden="true"></i>Golden</span>
+            </label>
+            <label><input type="radio" name="heat" value="24">
+              <span><i class="steam three" aria-hidden="true"></i>Crispy</span>
+            </label>
+          </div>
+        </fieldset>
+        <label class="timer">
+          <span>Auto-stop</span>
+          <select id="duration">
+            <option value="60">1 minute</option>
+            <option value="180">3 minutes</option>
+            <option value="300">5 minutes</option>
+          </select>
+        </label>
+        <button type="button" id="configure" class="primary" disabled>
+          <i class="steam three" aria-hidden="true"></i>Start warming
+        </button>
+        <button type="button" id="demo" class="text-link" disabled>Try a 5-second demo</button>
+        <p id="unsupported" role="alert" hidden></p>
+        <noscript>Hash Brown needs JavaScript enabled.</noscript>
+      </div>
+
+      <div id="session" hidden>
+        <h2 id="headline" tabindex="-1"></h2>
+        <p id="status" role="status"></p>
+        <div class="stats rule">
+          <span id="counter-label">Time left</span>
+          <strong id="counter">00:00</strong>
+          <dl>
+            <div><dt>Hashes tried</dt><dd id="count">0</dd></div>
+            <div><dt>Average speed</dt><dd id="speed">0 H/s</dd></div>
+            <div id="odds-row" hidden><dt>Block odds</dt><dd id="odds"></dd></div>
+          </dl>
+        </div>
+        <p id="note"></p>
+        <div id="solution" hidden>
+          <a id="download" download="hashbrown-block.txt">Save block hex</a>
+          <a id="explore" target="_blank" rel="noopener noreferrer">Check on mempool.space ↗</a>
+        </div>
+        <button type="button" class="primary" id="action">Stop</button>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <button class="help-link" type="button" id="help"><span aria-hidden="true">?</span>How it works</button>
+    <span class="star" aria-hidden="true">✦</span>
+    <a href="https://github.com/mkieffer1107/hashbrown" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+  </footer>
+
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <button type="button" class="close" aria-label="Close">×</button>
+    <h2 id="confirm-title">Solo mining</h2>
+    <p id="terms"></p>
+    <p>This drains battery and can heat up your device. Stop if it feels hot. Leaving the page ends the run.</p>
+    <form id="payout">
+      <label for="address">Your Bitcoin receiving address</label>
+      <input id="address" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false"
+        maxlength="90" placeholder="bc1…, 1… or 3…" aria-describedby="privacy error">
+      <p id="privacy">Use a public mainnet address. Never enter a private key or recovery phrase. The address stays here unless you find a block.</p>
+      <p id="error" role="alert" hidden></p>
+      <button class="primary" id="start" type="submit">Start mining</button>
+    </form>
+  </dialog>
+
+  <dialog id="info" aria-labelledby="about-title">
+    <button type="button" class="close" aria-label="Close">×</button>
+    <h2 id="about-title">Proof of Warmth</h2>
+    <p>Your phone is the griddle. Each guess at a Bitcoin block does a little work and gives off a little heat.</p>
+    <h3>Can I actually win?</h3>
+    <p>Yes, but expect zero. At 1 million hashes per second and a difficulty of 135 trillion, a minute gives you about a 1 in 10 quadrillion chance. A winning block pays the entire subsidy to your address if the network accepts and keeps it.</p>
+    <h3>Where does the work happen?</h3>
+    <p>One CPU worker runs on your device. Light, Golden and Crispy aim for about 10%, 24% and 48% of one core. Actual warmth varies by device. Heat can shorten battery life. Keep the device uncovered and stop if it feels hot.</p>
+    <h3>What gets sent?</h3>
+    <p>The browser asks <a href="https://bitcoin.publicnode.com/" target="_blank" rel="noopener noreferrer">PublicNode</a> for the latest Bitcoin block and builds a new one locally with only your payout. Only a winning block is sent for broadcast. That makes its payout public.</p>
+    <h3>Just curious?</h3>
+    <p>The demo replays the final 10,000 guesses up to Bitcoin’s first winning nonce. It stays offline and has no payout.</p>
+  </dialog>
+</body>
+</html>
